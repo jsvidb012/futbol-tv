@@ -1,0 +1,32 @@
+name: Verificar Euroliga y alternativas futbol
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/source-probe-v3.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request,json
+          urls={
+          'Euroleague games':'https://api-live.euroleague.net/v2/competitions/E/seasons/E2026/games?limit=5',
+          'Euroleague rounds':'https://api-live.euroleague.net/v2/competitions/E/seasons/E2026/rounds',
+          'Football data catalog':'https://api.football-data.org/v4/competitions',
+          'ESPN LaLiga single day':'https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard?dates=20261213',
+          'ESPN Champions single day':'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=20261209'}
+          for name,url in urls.items():
+              try:
+                  with urllib.request.urlopen(url,timeout=20) as r:
+                      d=json.load(r)
+                  print(name,'OK',list(d.keys()))
+                  for k in ('data','events','competitions'):
+                      if k in d:
+                          print(k,len(d[k]),'total',d.get('total'))
+                          if d[k]: print(json.dumps(d[k][0],ensure_ascii=False)[:1800])
+              except Exception as e: print(name,type(e).__name__,str(e))
+          PY
