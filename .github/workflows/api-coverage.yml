@@ -1,0 +1,47 @@
+name: Comprobar cobertura API Sports
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/api-coverage.yml'
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar temporada y datos
+        env:
+          API_KEY: ${{ secrets.API_SPORTS_KEY }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.parse
+          key=os.environ.get('API_KEY')
+          if not key:
+              raise SystemExit('Falta API_SPORTS_KEY')
+          def get(host, path, **params):
+              url='https://'+host+'/'+path+'?'+urllib.parse.urlencode(params)
+              req=urllib.request.Request(url,headers={'x-apisports-key':key})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  d=json.load(r)
+              return d
+          football='v3.football.api-sports.io'
+          basket='v1.basketball.api-sports.io'
+          for host, country, terms in [(football,'Spain',['la liga','copa del rey','segunda feder']), (football,'World',['champions league']), (basket,'Spain',['acb','liga endesa']), (basket,'World',['euroleague']), (basket,'Europe',['euroleague'])]:
+              try:
+                  d=get(host,'leagues',country=country)
+                  print(host,country,'errors:',d.get('errors'))
+                  for row in d.get('response',[]):
+                      league=row.get('league',row)
+                      name=league.get('name','')
+                      if not any(t in name.lower() for t in terms): continue
+                      seasons=row.get('seasons',[])
+                      print('League:',league.get('id'),name,'seasons:',[s.get('year',s.get('season')) for s in seasons][-12:])
+                      season=2026 if host==football else '2026-2027'
+                      for endpoint in (('fixtures','standings') if host==football else ('games','standings')):
+                          result=get(host,endpoint,league=league['id'],season=season)
+                          print(endpoint,'results:',result.get('results'),'errors:',result.get('errors'))
+              except Exception as e:
+                  print(type(e).__name__,str(e))
+          PY
