@@ -1,0 +1,65 @@
+name: Actualizacion real de prueba
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-live-update.yml'
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+        run: |
+          mkdir -p preview
+          python - <<'PY'
+          import urllib.request,json,os,time,html,datetime
+          from zoneinfo import ZoneInfo
+          def fetch(comp,endpoint):
+              for i in range(3):
+                  try:
+                      req=urllib.request.Request('https://api.football-data.org/v4/competitions/'+comp+'/'+endpoint,headers={'X-Auth-Token':os.environ['FOOTBALL_DATA_KEY']})
+                      with urllib.request.urlopen(req,timeout=45) as r: return json.load(r)
+                  except Exception:
+                      if i==2: raise
+                      time.sleep(5)
+          esc=lambda x:html.escape(str(x if x is not None else '—'))
+          tz=ZoneInfo('Europe/Madrid')
+          now=datetime.datetime.now(tz)
+          out=['<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fútbol TV - prueba</title><style>body{background:#10241d;color:#eef8f0;font:16px system-ui;margin:20px}section{max-width:1000px;margin:auto}table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid #385347;text-align:left}details{margin:20px 0}summary{font-weight:bold;cursor:pointer}small{color:#b4d4c0}</style><section><h1>Fútbol TV · prueba automática</h1><p>Actualizado: '+esc(now.strftime('%d/%m/%Y %H:%M'))+' · Football-data.org</p><p>Solo LaLiga y Champions. Canales españoles aún sin validar.</p>']
+          data={}
+          for comp,name in [('PD','LaLiga'),('CL','Champions')]:
+              m=fetch(comp,'matches?season=2026')
+              s=fetch(comp,'standings?season=2026')
+              matches=m['matches']
+              tables=[t for t in s['standings'] if t.get('type')=='TOTAL']
+              assert matches and tables,comp+' sin datos'
+              assert m['competition']['code']==comp
+              data[comp]={'matches':matches,'standings':tables}
+              out.append('<h2>'+name+'</h2>')
+              for title,subset in [('Próximos partidos',[x for x in matches if x['status'] in ('TIMED','SCHEDULED') and now<=datetime.datetime.fromisoformat(x['utcDate'].replace('Z','+00:00'))<=now+datetime.timedelta(days=14)]),('Calendario completo',matches)]:
+                  out.append('<details '+('open' if title.startswith('Próximos') else '')+'><summary>'+title+' ('+str(len(subset))+')</summary><table><tr><th>Fecha</th><th>Local</th><th>Visitante</th><th>Resultado</th></tr>')
+                  for x in sorted(subset,key=lambda x:x['utcDate']):
+                      dt=datetime.datetime.fromisoformat(x['utcDate'].replace('Z','+00:00')).astimezone(tz)
+                      score=x['score']['fullTime']
+                      result=str(score['home'])+' - '+str(score['away']) if score['home'] is not None else '—'
+                      date=dt.strftime('%d/%m/%Y %H:%M') if x['status']!='SCHEDULED' else dt.strftime('%d/%m/%Y')+' (hora pendiente)'
+                      out.append('<tr>'+''.join('<td>'+esc(v)+'</td>' for v in [date,x['homeTeam']['name'],x['awayTeam']['name'],result])+'</tr>')
+                  out.append('</table></details>')
+              out.append('<details open><summary>Clasificación</summary>')
+              for t in tables:
+                  out.append('<table><tr><th>Pos.</th><th>Equipo</th><th>PJ</th><th>Pts</th></tr>')
+                  for x in t['table']: out.append('<tr>'+''.join('<td>'+esc(v)+'</td>' for v in [x['position'],x['team']['name'],x['playedGames'],x['points']])+'</tr>')
+                  out.append('</table>')
+              out.append('</details>')
+              print(comp,len(matches),'partidos',sum(len(t['table']) for t in tables),'equipos')
+          out.append('</section></html>')
+          open('preview/index.html','w').write(''.join(out))
+          json.dump(data,open('preview/data.json','w'),ensure_ascii=False)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: futbol-tv-preview
+          path: preview/
