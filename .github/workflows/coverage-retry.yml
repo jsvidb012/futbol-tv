@@ -1,0 +1,41 @@
+name: Validar fuentes restantes
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/coverage-retry.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+        run: |
+          python - <<'PY'
+          import urllib.request,json,os,re,concurrent.futures
+          sources={
+          'CL matches':'https://api.football-data.org/v4/competitions/CL/matches',
+          'CL standings':'https://api.football-data.org/v4/competitions/CL/standings',
+          'ACB':'https://www.acb.com/calendario',
+          'RFEF':'https://rfef.es/es/competiciones/segunda-federacion',
+          'Copa':'https://rfef.es/es/competiciones/copa-del-rey',
+          'Euroleague':'https://www.euroleaguebasketball.net/euroleague/game-center/',
+          'TV':'https://www.futbolenlatv.es/'}
+          def probe(item):
+              name,url=item
+              try:
+                  headers={'X-Auth-Token':os.environ['FOOTBALL_DATA_KEY']} if name.startswith('CL ') else {'User-Agent':'FutbolTV coverage diagnostic/1.0'}
+                  with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=60) as r: s=r.read().decode('utf-8','replace')
+                  if name.startswith('CL '):
+                      d=json.loads(s)
+                      return name,len(d.get('matches',d.get('standings',[]))),d.get('competition',{}).get('name')
+                  links=re.findall(r'href=["\']([^"\']+)["\']',s)
+                  relevant=list(dict.fromkeys(x for x in links if re.search(r'calendario|clasifica|resultado|jornada|grupo|game-center|partidos|competicion',x,re.I)))
+                  return name,len(s),relevant[:40],{k:s.lower().count(k) for k in ['2026','2027','real madrid','barcelona','movistar','dazn','__next_data__']}
+              except Exception as e: return name,type(e).__name__,str(e)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for result in pool.map(probe,sources.items()): print(result)
+          PY
