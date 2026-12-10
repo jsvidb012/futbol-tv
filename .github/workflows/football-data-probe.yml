@@ -1,0 +1,26 @@
+name: Validar Football Data
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/football-data-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+        run: |
+          python - <<'PY'
+          import os, urllib.request, json, time
+          for comp in ['PD','CL','CDR']:
+              for endpoint in ['matches?season=2026','standings?season=2026']:
+                  try:
+                      req=urllib.request.Request('https://api.football-data.org/v4/competitions/'+comp+'/'+endpoint,headers={'X-Auth-Token':os.environ['FOOTBALL_DATA_KEY']})
+                      with urllib.request.urlopen(req,timeout=25) as r: d=json.load(r)
+                      print(comp,endpoint,'OK',len(d.get('matches',d.get('standings',[]))))
+                  except Exception as e: print(comp,endpoint,type(e).__name__,str(e))
+                  time.sleep(2)
+          PY
