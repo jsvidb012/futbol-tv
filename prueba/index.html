@@ -1,0 +1,737 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fútbol TV</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: una columna estrecha; cabecera verde con tiza y pestañas Partidos / Clasificación / Calendario fijas arriba; debajo, la vista elegida. */
+:root{
+  --bg:#f2f6ef;
+  --surface:#ffffff;
+  --ink:#1c2a1f;
+  --muted:#5f7064;
+  --line:#dfe7dc;
+  --green:#6fae6b;
+  --green-deep:#4f8f52;
+  --on-green:#ffffff;
+  --band:#86b97a;
+  --sel:#b9dbb2;
+  --weekend:#d0342c;
+  --chip:#e8f0e4;
+  --now:#e8f4e5;
+  --z1:#4f8f52;
+  --z2:#d9a21b;
+  --stripe:#f6f9f4;
+  --font-display:'Gochi Hand','Comic Sans MS',cursive;
+  --font-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111812;--surface:#1a231b;--ink:#e6efe4;--muted:#9bb0a0;--line:#2a372c;
+    --green:#3f7a47;--green-deep:#336a3b;--on-green:#f4fbf2;--band:#2f5c37;--sel:#3d6e45;
+    --weekend:#ff7b72;--chip:#243126;--now:#1f3022;--z1:#5fb067;--z2:#e0b540;--stripe:#1e2920;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111812;--surface:#1a231b;--ink:#e6efe4;--muted:#9bb0a0;--line:#2a372c;
+  --green:#3f7a47;--green-deep:#336a3b;--on-green:#f4fbf2;--band:#2f5c37;--sel:#3d6e45;
+  --weekend:#ff7b72;--chip:#243126;--now:#1f3022;--z1:#5fb067;--z2:#e0b540;--stripe:#1e2920;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.35;
+  padding-block:0 32px;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--green)}
+.wrap{max-width:600px;margin:0 auto;background:var(--surface);min-height:100vh;box-shadow:0 0 0 1px var(--line)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+header.bar{background:var(--green);color:var(--on-green);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+header.bar h1{font-family:var(--font-display);font-weight:400;font-size:2.1rem;line-height:1;margin:0;letter-spacing:.02em;text-wrap:balance}
+.round{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;flex:none;font:inherit}
+.round.help{background:var(--on-green);color:var(--green-deep);font-weight:700;font-size:1.4rem}
+.round.today{background:transparent;color:var(--on-green);border:2px solid var(--on-green)}
+.round svg{width:22px;height:22px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-block:8px;border-bottom:1px solid var(--line)}
+.seg button{border:0;background:var(--chip);color:var(--ink);font:inherit;font-weight:700;font-size:.95rem;padding:9px 4px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--green-deep);color:#fff}
+.days{display:flex;gap:2px;overflow-x:auto;padding-block:8px 4px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.days::-webkit-scrollbar{display:none}
+.day{flex:1 0 54px;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--ink);cursor:pointer;font:inherit;padding:0}
+.day .l{font-size:.8rem;color:var(--muted);font-weight:600}
+.day .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;font-variant-numeric:tabular-nums;border:2px solid transparent}
+.day.we .n,.day.we .l{color:var(--weekend)}
+.day.is-today .n{border-color:var(--green-deep)}
+.day[aria-pressed="true"] .n{background:var(--sel);color:var(--ink)}
+.day .dot{width:5px;height:5px;border-radius:50%;background:var(--green-deep);opacity:0}
+.day.has .dot{opacity:1}
+.dateline{display:flex;align-items:center;justify-content:space-between;padding-block:10px 6px}
+.dateline h2{margin:0;font-size:1.15rem;font-weight:500;text-wrap:balance;text-align:center}
+.arrow{border:0;background:none;color:var(--green-deep);cursor:pointer;width:40px;height:40px;display:grid;place-items:center;padding:0;flex:none}
+.arrow svg{width:26px;height:26px}
+.arrow[disabled]{opacity:.25;cursor:default}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:4px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:var(--chip);color:var(--ink);font:inherit;font-size:.85rem;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--green-deep);color:#fff}
+.info{background:var(--chip);padding-block:12px;font-size:.92rem;color:var(--ink)}
+.info p{margin:0 0 6px;max-width:62ch}
+.info p:last-child{margin:0}
+.comp{position:relative;background:var(--band);color:var(--on-green);margin:0;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));text-align:center;font-weight:700;font-size:1.1rem;text-wrap:balance;display:flex;align-items:center;justify-content:center;min-height:42px}
+.comp .tbl{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);border:1.5px solid var(--on-green);background:transparent;color:var(--on-green);font:inherit;font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:999px;cursor:pointer}
+@media (max-width:460px){.comp.has-btn{justify-content:flex-start;padding-right:110px;text-align:left}}
+.match{padding-block:12px;border-bottom:1px solid var(--line)}
+.match>div{display:grid;gap:6px}
+.match.past{opacity:.55}
+.match.next{background:var(--now)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.teams{display:grid;gap:2px;min-width:0;font-size:1.2rem}
+.teams span{overflow-wrap:anywhere}
+.time{font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:500;flex:none;text-align:right}
+.time.res{font-weight:700}
+.time.nt{font-size:1rem;color:var(--muted);font-weight:500}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--green-deep);color:#fff;padding:2px 7px;border-radius:4px;margin-left:8px;vertical-align:middle}
+.tv{display:flex;align-items:flex-start;gap:10px;color:var(--ink);font-size:.95rem}
+.tv svg{width:24px;height:24px;flex:none;margin-top:1px}
+.tv.tbc{color:var(--muted);font-style:italic}
+.empty{padding:36px 16px;text-align:center;color:var(--muted)}
+.empty .chip{margin-top:12px}
+/* calendario */
+.rctl{display:flex;align-items:center;gap:6px;padding-block:2px 6px}
+.rctl select{flex:1;min-width:0;font:inherit;font-weight:700;font-size:1rem;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.rnote{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:var(--chip);color:var(--muted);font-size:.85rem;max-width:62ch}
+.cday{margin:0;background:var(--chip);color:var(--ink);font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding-block:6px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:10px;border-bottom:1px solid var(--line)}
+.crow .teams{font-size:1.05rem}
+.crow .rt{flex:none;text-align:right;font-variant-numeric:tabular-nums;font-size:1.15rem;font-weight:700}
+.crow .rt.pend{font-weight:500;color:var(--ink)}
+.crow .rt small{display:block;font-size:.72rem;font-weight:500;color:var(--muted)}
+.xl{padding-block:12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.xl span:last-child{color:var(--muted);flex:none;text-align:right}
+/* clasificaciones */
+.st-title{margin:0;padding-block:6px 2px;font-size:1.15rem;font-weight:600;text-wrap:balance}
+.st-sub{margin:0 0 8px;color:var(--muted);font-size:.85rem}
+.tw{overflow-x:auto;margin-bottom:6px}
+table.st{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+table.st th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;text-align:center;padding:6px 4px;border-bottom:2px solid var(--line);white-space:nowrap}
+table.st td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+table.st th.t,table.st td.t{text-align:left;white-space:normal;min-width:120px}
+table.st td.p,table.st th.p{width:30px;color:var(--muted)}
+table.st td.pts{font-weight:700}
+table.st tbody tr:nth-child(even){background:var(--stripe)}
+table.st td.p{border-left:4px solid transparent}
+table.st tr.z1 td.p{border-left-color:var(--z1)}
+table.st tr.z2 td.p{border-left-color:var(--z2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);padding-block:4px 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+footer{padding-block:16px;font-size:.8rem;color:var(--muted)}
+footer p{margin:0 0 4px;max-width:62ch}
+@media (prefers-reduced-motion:no-preference){.day .n{transition:background .15s}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <header class="bar gut">
+      <button class="round help" id="helpBtn" aria-expanded="false" aria-controls="info" aria-label="Información">?</button>
+      <h1>Fútbol TV</h1>
+      <button class="round today" id="todayBtn" aria-label="Ir a hoy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/><path d="M12 7.5V3M16 10.4l4.3-1.4M14.5 15.1l2.6 3.6M9.5 15.1l-2.6 3.6M8 10.4L3.7 9"/></svg>
+      </button>
+    </header>
+    <div class="gut"><div class="seg" role="group" aria-label="Vista">
+      <button id="segM" aria-pressed="true">Partidos</button>
+      <button id="segS" aria-pressed="false">Clasificación</button>
+      <button id="segC" aria-pressed="false">Calendario</button>
+    </div></div>
+    <div class="gut" id="daysBox"><div class="days" id="days" role="group" aria-label="Días"></div></div>
+  </div>
+
+  <section class="info gut" id="info" hidden>
+    <p><strong>Cómo se usa.</strong> Partidos: elige un día y mira qué se juega y en qué canal de TV de España. Clasificación: tabla de cada competición. Calendario: todas las jornadas con sus resultados.</p>
+    <p>Competiciones: LaLiga EA Sports, Euroliga, Liga Endesa, Copa del Rey, Segunda Federación Grupo 1 y Liga de Campeones. Los canales de Movistar Plus+ aparecen como M+ y el número del canal. "Canal por confirmar" significa que aún no se ha publicado.</p>
+    <p>Los datos se actualizan cuando se lo pidas a Claude.</p>
+  </section>
+
+  <div id="matchView">
+    <div class="dateline gut">
+      <button class="arrow" id="prev" aria-label="Día anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 id="dateTitle"></h2>
+      <button class="arrow" id="next" aria-label="Día siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="gut"><div class="chips" id="chips" role="group" aria-label="Filtrar por competición"></div></div>
+    <main id="list" aria-live="polite"></main>
+  </div>
+
+  <div id="standView" hidden>
+    <div class="gut" style="padding-top:10px"><div class="chips" id="sChips" role="group" aria-label="Elegir competición"></div></div>
+    <div class="gut" id="stBody"></div>
+  </div>
+
+  <div id="calView" hidden>
+    <div class="gut" style="padding-top:10px"><div class="chips" id="cChips" role="group" aria-label="Elegir competición"></div></div>
+    <div class="gut"><div class="rctl">
+      <button class="arrow" id="rPrev" aria-label="Jornada anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <select id="rSel" aria-label="Jornada"></select>
+      <button class="arrow" id="rNext" aria-label="Jornada siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div></div>
+    <div class="gut" id="calNote"></div>
+    <div id="calBody"></div>
+  </div>
+
+  <footer class="gut">
+    <p>Horarios de España peninsular. Datos consultados el 11 de diciembre de 2026 en LALIGA, UEFA, RFEF, Movistar Plus+, Euroliga, ACB, Real Madrid, futboltotal.futbol, eldesmarque, vavel, eurohoops, flashscore y otras webs.</p>
+    <p>Los horarios, canales y tablas pueden cambiar. Confirma el canal el mismo día del partido.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var LL_C='LaLiga EA Sports', EU_C='Euroliga (baloncesto)', CR_C='Copa del Rey', CH_C='Liga de Campeones', EN_C='Liga Endesa (baloncesto)', SF_C='Segunda Federación Grupo 1';
+  var COMPS=[LL_C,EU_C,EN_C,CR_C,SF_C,CH_C];
+  var T={BAR:'Barcelona',ATM:'Atlético de Madrid',RMA:'Real Madrid',BET:'Betis',RSO:'Real Sociedad',SEV:'Sevilla',ATH:'Athletic',DEP:'Deportivo',VIL:'Villarreal',CEL:'Celta',ALA:'Alavés',RAY:'Rayo Vallecano',GET:'Getafe',ESP:'Espanyol',OSA:'Osasuna',RAC:'Racing de Santander',ELC:'Elche',LEV:'Levante',VAL:'Valencia',MAL:'Málaga'};
+  function nm(x){return T[x]||x;}
+  function iso(md){var m=+md.slice(0,2);return (m>=7?2026:2027)+'-'+md;}
+
+  /* Formato: 'MM-DD HH:MM Local|Visitante|Resultado' ; '-' = sin hora ; sin espacio = fecha de la jornada */
+  var LL={
+    1:{m:['08-15 - SEV|RAY|2-1','08-15 - ALA|GET|3-0','08-16 - ESP|LEV|3-0','08-16 - RAC|VIL|2-2','08-17 - DEP|ELC|1-1','08-19 - ATM|MAL|2-0','08-25 - VAL|BET|0-1','08-26 - RMA|RSO|4-1','08-27 - BAR|ATH|2-0','08-27 - CEL|OSA|1-2']},
+    2:{m:['08-20 21:00 RAY|ALA|1-1','08-21 21:00 BET|RSO|1-0','08-22 17:00 ATH|SEV|1-3','08-22 19:30 VAL|CEL|0-0','08-22 21:30 ESP|RMA|1-2','08-23 17:00 ATM|VIL|2-2','08-23 19:30 GET|RAC|1-0','08-23 21:30 ELC|BAR|0-5','08-24 19:30 OSA|LEV|0-0','08-24 21:30 MAL|DEP|1-1']},
+    3:{m:['08-28 - RAC|ELC|3-2','08-28 - ALA|VIL|1-0','08-29 - LEV|BET|5-2','08-29 - RSO|ESP|2-1','08-29 - SEV|ATM|1-3','08-30 - RMA|MAL|4-0','08-30 - DEP|VAL|3-1','08-30 - CEL|ATH|0-2','08-31 - OSA|GET|1-0','08-31 - BAR|RAY|5-2']},
+    4:{m:['09-04 - BET|RMA|1-0','09-05 - ATH|ATM|3-0','09-05 - RAY|RAC|3-2','09-05 - VIL|DEP|2-3','09-06 - VAL|BAR|0-5','09-06 - MAL|LEV|0-0','09-06 - ALA|OSA|5-2','09-06 - ESP|SEV|1-1','09-07 - GET|CEL|1-1','09-07 - ELC|RSO|2-3']},
+    5:{m:['09-11 - SEV|VAL|1-0','09-12 - OSA|ESP|0-2','09-12 - ATH|ELC|1-1','09-12 - RMA|RAY|4-1','09-12 - RAC|ALA|2-1','09-13 - CEL|MAL|1-1','09-13 - LEV|BAR|2-4','09-13 - GET|DEP|1-1','09-13 - RSO|ATM|0-3','09-14 - VIL|BET|1-2']},
+    6:{m:['09-03 - RSO|CEL|0-0','09-15 - RAY|ESP|2-1','09-15 - ALA|VAL|0-1','09-15 - ELC|RMA|2-3','09-16 - ATM|OSA|4-0','09-16 - DEP|SEV|0-1','09-16 - BAR|RAC|7-2','09-17 - BET|GET|1-0','09-17 - MAL|VIL|1-3','10-21 - LEV|ATH|3-1']},
+    7:{m:['09-18 - ESP|ELC|1-3','09-19 - OSA|RAY|1-1','09-19 - ATH|ALA|0-0','09-19 - CEL|RAC|5-0','09-19 - SEV|BAR|1-3','09-20 - GET|MAL|1-0','09-20 - ATM|RMA|2-1','09-20 - VIL|LEV|3-1','09-20 - DEP|BET|1-1','09-20 - VAL|RSO|2-3']},
+    8:{m:['10-09 21:00 MAL|ESP|1-1','10-10 16:15 ALA|ATM|1-2','10-10 18:30 BAR|GET|3-0','10-10 21:00 RMA|VIL|1-0','10-11 14:00 ELC|CEL|0-0','10-11 16:15 RSO|DEP|3-2','10-11 18:30 BET|OSA|5-2','10-11 21:00 RAC|VAL|2-2','10-12 21:00 LEV|SEV|3-3','12-09 20:00 RAY|ATH|0-5']},
+    9:{m:['10-16 - DEP|LEV|1-1','10-17 - ESP|ATM|0-1','10-17 - VIL|ELC|0-0','10-17 - BET|BAR|2-5','10-17 - VAL|ATH|0-0','10-18 - OSA|RAC|2-0','10-18 - CEL|ALA|2-1','10-18 - MAL|RSO|2-5','10-18 - RMA|SEV|4-1','10-19 - GET|RAY|1-1']},
+    10:{m:['10-23 - ALA|MAL|1-1','10-24 - RAY|ELC|0-3','10-24 - RAC|ESP|2-1','10-24 - VAL|VIL|1-2','10-24 - ATM|DEP|1-0','10-25 - ATH|GET|4-0','10-25 - CEL|BET|0-0','10-25 - RSO|LEV|2-1','10-25 - BAR|RMA|1-2','10-26 - SEV|OSA|2-0']},
+    11:{m:['10-30 21:00 VIL|ESP|0-1','10-31 14:00 LEV|ATM|0-2','10-31 16:15 RAY|CEL|3-0','10-31 18:30 BET|MAL|2-1','10-31 21:00 BAR|ALA|6-1','11-01 14:00 GET|SEV|3-1','11-01 16:15 RAC|RMA|0-3','11-01 18:30 ELC|VAL|0-1','11-01 21:00 ATH|RSO|2-1','11-02 21:00 DEP|OSA|2-1']},
+    12:{m:['11-06 21:00 SEV|ALA|0-0','11-07 14:00 MAL|RAC|1-2','11-07 16:15 ESP|DEP|0-0','11-07 18:30 OSA|ATH|1-1','11-07 21:00 VAL|RMA|0-3','11-08 14:00 ELC|BET|0-2','11-08 16:15 RSO|RAY|1-0','11-08 18:30 CEL|LEV|0-0','11-08 18:30 VIL|GET|2-0','11-08 21:00 ATM|BAR|1-2']},
+    13:{m:['11-20 21:00 ATH|ESP|0-1','11-21 14:00 ALA|DEP|3-1','11-21 16:15 RAY|VAL|0-1','11-21 18:30 SEV|BET|1-1','11-21 21:00 RMA|CEL|2-1','11-22 14:00 BAR|VIL|3-2','11-22 16:15 RAC|RSO|3-2','11-22 18:30 OSA|MAL|1-0','11-22 21:00 GET|ATM|0-3','11-23 21:00 LEV|ELC|1-1']},
+    14:{m:['11-27 21:00 LEV|RAC|1-3','11-28 14:00 BET|RAY|0-1','11-28 16:15 MAL|ATH|3-4','11-28 18:30 ELC|ATM|2-3','11-28 21:00 RMA|ALA|1-2','11-29 14:00 VAL|OSA|1-1','11-29 16:15 DEP|BAR|1-5','11-29 18:30 CEL|VIL|1-2','11-29 21:00 RSO|SEV|2-4','11-30 21:00 ESP|GET|0-0']},
+    15:{m:['12-04 21:00 ALA|ESP|2-2','12-05 14:00 RAC|DEP|1-2','12-05 16:15 RAY|LEV|2-1','12-05 18:30 VIL|RSO|3-1','12-05 21:00 BAR|CEL|4-1','12-06 14:00 OSA|ELC|2-0','12-06 17:00 ATH|RMA|1-1','12-06 18:30 GET|VAL|0-3','12-06 21:00 ATM|BET|5-6','12-07 21:00 SEV|MAL|6-1']},
+    16:{m:['12-11 21:00 ELC|SEV','12-12 14:00 LEV|ALA','12-12 16:15 VIL|RAY','12-12 18:30 MAL|BAR','12-12 21:00 BET|RAC','12-13 14:00 ATM|VAL','12-13 16:15 DEP|ATH','12-13 18:30 RSO|GET','12-13 21:00 RMA|OSA','12-14 21:00 ESP|CEL']},
+    17:{m:['12-19 14:00 SEV|RAC','12-19 16:15 VAL|ESP','12-19 18:30 OSA|VIL','12-19 21:00 BAR|RSO','12-20 14:00 RAY|MAL','12-20 16:15 CEL|ATM','12-20 18:30 ALA|ELC','12-20 20:00 GET|LEV','12-20 21:00 DEP|RMA','12-21 21:00 ATH|BET']},
+    18:{d:'01-02',m:['VIL|SEV','RSO|OSA','RMA|GET','RAY|ATM','RAC|ATH','MAL|ELC','LEV|VAL','ESP|BAR','CEL|DEP','BET|ALA']},
+    19:{d:'01-09',m:['VAL|MAL','SEV|CEL','RMA|LEV','OSA|BAR','ESP|BET','ELC|GET','DEP|RAY','ATM|RAC','ATH|VIL','ALA|RSO']},
+    20:{d:'01-16',m:['VIL|ALA','RAY|SEV','RAC|OSA','MAL|RMA','LEV|ESP','GET|ATH','BAR|ELC','CEL|VAL','BET|DEP','ATM|RSO']},
+    21:{d:'01-23',m:['VAL|SEV','RSO|MAL','RMA|BET','RAC|CEL','GET|OSA','ESP|VIL','ELC|RAY','DEP|ATM','ATH|LEV','ALA|BAR']},
+    22:{d:'01-30',m:['VIL|RAC','SEV|ATH','RAY|RMA','OSA|DEP','MAL|ALA','LEV|RSO','BAR|VAL','CEL|GET','BET|ELC','ATM|ESP']},
+    23:{d:'02-06',m:['12-02 19:00 RSO|RMA|0-4','12-02 21:30 BAR|ATM|2-1','VAL|RAC','GET|VIL','ESP|RAY','ELC|LEV','DEP|MAL','BET|SEV','ATH|OSA','ALA|CEL']},
+    24:{d:'02-13',m:['VIL|BAR','VAL|ALA','SEV|ESP','RSO|BET','RMA|ATH','RAC|GET','OSA|ATM','LEV|MAL','ELC|DEP','CEL|RAY']},
+    25:{d:'02-20',m:['VIL|VAL','SEV|RMA','RAY|GET','MAL|BET','BAR|LEV','ESP|OSA','DEP|RSO','ATM|ELC','ATH|CEL','ALA|RAC']},
+    26:{d:'02-28',m:['GET|ALA','BET|VIL','OSA|SEV','RMA|VAL','RSO|ELC','CEL|ESP','ATH|BAR','MAL|ATM','RAC|RAY','LEV|DEP']},
+    27:{d:'03-06',m:['VIL|RMA','VAL|LEV','SEV|RSO','RAY|OSA','BAR|BET','ESP|RAC','ELC|MAL','DEP|GET','ATM|CEL','ALA|ATH']},
+    28:{d:'03-13',m:['RMA|ESP','RAC|ATM','OSA|CEL','MAL|RAY','GET|RSO','BAR|DEP','ELC|VIL','BET|LEV','ATH|VAL','ALA|SEV']},
+    29:{d:'03-20',m:['VIL|MAL','VAL|DEP','SEV|ELC','RSO|ALA','RAY|BAR','RAC|BET','LEV|OSA','ESP|ATH','CEL|RMA','ATM|GET']},
+    30:{d:'04-03',m:['RSO|VAL','RMA|ATM','MAL|OSA','LEV|RAY','GET|ESP','BAR|SEV','ELC|ALA','DEP|VIL','BET|CEL','ATH|RAC']},
+    31:{d:'04-10',m:['VIL|ATH','VAL|GET','SEV|DEP','RAY|RSO','RAC|BAR','OSA|RMA','ESP|MAL','CEL|ELC','ATM|LEV','ALA|BET']},
+    32:{d:'04-17',m:['RSO|RAC','MAL|VAL','LEV|VIL','GET|RMA','BAR|ESP','ELC|OSA','DEP|CEL','BET|ATH','ATM|SEV','ALA|RAY']},
+    33:{d:'04-20',m:['VIL|ATM','VAL|RAY','SEV|LEV','RMA|ELC','RAC|MAL','OSA|ALA','GET|BET','ESP|RSO','CEL|BAR','ATH|DEP']},
+    34:{d:'05-01',m:['RSO|ATH','RAY|VIL','MAL|GET','LEV|RMA','BAR|OSA','ELC|ESP','DEP|RAC','CEL|SEV','BET|VAL','ATM|ALA']},
+    35:{d:'05-08',m:['VIL|CEL','VAL|ATM','RMA|BAR','RAY|DEP','RAC|SEV','OSA|RSO','GET|ELC','BET|ESP','ATH|MAL','ALA|LEV']},
+    36:{d:'05-15',m:['SEV|VIL','RSO|BAR','RMA|RAC','OSA|BET','MAL|CEL','LEV|GET','ESP|VAL','ELC|ATH','DEP|ALA','ATM|RAY']},
+    37:{d:'05-22',m:['VIL|OSA','VAL|ELC','SEV|GET','RAY|BET','RAC|LEV','BAR|MAL','DEP|ESP','CEL|RSO','ATM|ATH','ALA|RMA']},
+    38:{d:'05-29',m:['RSO|VIL','RMA|DEP','OSA|VAL','MAL|SEV','LEV|CEL','GET|BAR','ESP|ALA','ELC|RAC','BET|ATM','ATH|RAY']}
+  };
+
+  var CH={
+    1:['09-08 18:45 AEK Atenas|LASK|1-0','09-08 18:45 Brujas|Aston Villa|2-3','09-08 21:00 Real Madrid|Inter de Milán|2-1','09-08 21:00 Lille|Betis|2-3','09-08 21:00 Oporto|Manchester City|0-2','09-08 21:00 Borussia Dortmund|Villarreal|3-2','09-09 21:00 Nápoles|Arsenal|0-1','09-09 21:00 Liverpool|Atlético de Madrid|2-1','09-09 18:45 Barcelona|Feyenoord|5-1','09-09 21:00 PSG|Slovan Bratislava|6-1','09-09 21:00 Sporting de Portugal|Galatasaray|3-1','09-09 18:45 Stuttgart|Viking|3-1','09-10 21:00 Bayern de Múnich|Bodø/Glimt|5-0','09-10 21:00 Como|RB Leipzig|4-1','09-10 18:45 Fenerbahçe|Roma|1-1','09-10 21:00 Slavia de Praga|Lens|2-3','09-10 18:45 PSV|Shakhtar Donetsk|1-1','09-10 21:00 Manchester United|Sabah|4-0'],
+    2:['10-13 21:00 Arsenal|Lille|3-0','10-13 21:00 Atlético de Madrid|Manchester United|2-0','10-13 21:00 Galatasaray|Barcelona|1-4','10-13 21:00 Viking|Bayern de Múnich|3-3','10-13 21:00 Inter de Milán|Brujas|3-4','10-13 21:00 RB Leipzig|PSV|1-0','10-13 21:00 Villarreal|Nápoles|3-1','10-13 18:45 Lens|Sporting de Portugal|0-2','10-13 18:45 Sabah|Slavia de Praga|2-0','10-14 21:00 Shakhtar Donetsk|AEK Atenas|3-1','10-14 21:00 Manchester City|PSG|2-4','10-14 21:00 Aston Villa|Fenerbahçe|6-0','10-14 21:00 Bodø/Glimt|Borussia Dortmund|1-0','10-14 18:45 Feyenoord|Como|3-2','10-14 18:45 LASK|Liverpool|3-6','10-14 21:00 Roma|Real Madrid|3-4','10-14 21:00 Slovan Bratislava|Stuttgart|0-3','10-14 21:00 Betis|Oporto|3-2'],
+    3:['10-20 21:00 Manchester City|AEK Atenas|5-1','10-20 21:00 PSG|Barcelona|4-2','10-20 21:00 Stuttgart|Atlético de Madrid|1-1','10-20 18:45 Sabah|Borussia Dortmund|1-2','10-20 21:00 Nápoles|Bodø/Glimt|4-3','10-20 18:45 Fenerbahçe|Slavia de Praga|2-2','10-20 21:00 Liverpool|Villarreal|4-3','10-20 21:00 Oporto|PSV|0-1','10-20 21:00 Roma|Slovan Bratislava|4-0','10-21 21:00 Bayern de Múnich|Arsenal|2-2','10-21 18:45 Como|Manchester United|4-1','10-21 18:45 Lille|Galatasaray|2-4','10-21 21:00 Brujas|Lens|3-0','10-21 21:00 Betis|Feyenoord|1-0','10-21 21:00 Aston Villa|Viking|3-1','10-21 21:00 Real Madrid|RB Leipzig|4-1','10-21 21:00 Sporting de Portugal|LASK|2-3','10-21 21:00 Inter de Milán|Shakhtar Donetsk|1-0'],
+    4:['11-03 21:00 Barcelona|Aston Villa|3-0','11-03 21:00 Atlético de Madrid|Bayern de Múnich|0-2','11-03 21:00 Bodø/Glimt|Lille|0-0','11-03 21:00 Feyenoord|Inter de Milán|0-3','11-03 21:00 LASK|Slovan Bratislava|4-0','11-03 18:45 Galatasaray|Stuttgart|2-0','11-03 21:00 Villarreal|PSG|0-6','11-03 18:45 Shakhtar Donetsk|Sporting de Portugal|0-1','11-03 21:00 Manchester United|Roma|3-2','11-04 18:45 AEK Atenas|Real Madrid|2-3','11-04 21:00 Slavia de Praga|Arsenal|1-2','11-04 21:00 Borussia Dortmund|Betis|2-1','11-04 18:45 Fenerbahçe|Liverpool|3-2','11-04 21:00 Lens|Como|1-9','11-04 21:00 RB Leipzig|Manchester City|2-3','11-04 21:00 Oporto|Nápoles|4-1','11-04 21:00 PSV|Brujas|1-2','11-04 21:00 Viking|Sabah|4-1'],
+    5:['11-24 21:00 Como|AEK Atenas|1-0','11-24 21:00 Arsenal|Borussia Dortmund|1-1','11-24 18:45 Galatasaray|Aston Villa|1-0','11-24 18:45 Bodø/Glimt|LASK|1-0','11-24 21:00 Feyenoord|Oporto|0-1','11-24 21:00 RB Leipzig|Lens|3-1','11-24 21:00 Manchester City|Nápoles|2-2','11-24 21:00 Real Madrid|PSV|5-1','11-24 21:00 Slovan Bratislava|Betis|0-2','11-25 18:45 Sabah|Barcelona|1-4','11-25 21:00 Brujas|Liverpool|0-3','11-25 21:00 Atlético de Madrid|Viking|2-0','11-25 21:00 Lille|Bayern de Múnich|2-1','11-25 21:00 Inter de Milán|Stuttgart|2-0','11-25 21:00 Shakhtar Donetsk|Fenerbahçe|0-1','11-25 18:45 Slavia de Praga|Villarreal|0-1','11-25 21:00 Sporting de Portugal|Manchester United|2-2','11-25 21:00 PSG|Roma|2-2'],
+    6:['12-08 21:00 AEK Atenas|Galatasaray|3-3','12-08 21:00 Aston Villa|PSG|1-1','12-08 21:00 Barcelona|Manchester City|2-1','12-08 21:00 Bayern de Múnich|Slavia de Praga|3-5','12-08 21:00 Manchester United|RB Leipzig|1-1','12-08 21:00 Nápoles|Brujas|2-1','12-08 21:00 Roma|Sporting de Portugal|0-0','12-08 18:45 Villarreal|Sabah|4-2','12-08 18:45 Viking|Feyenoord|3-2','12-09 21:00 Arsenal|Real Madrid|2-4','12-09 21:00 Borussia Dortmund|Inter de Milán|2-1','12-09 21:00 Lens|Bodø/Glimt|4-0','12-09 21:00 LASK|Fenerbahçe|2-2','12-09 21:00 Liverpool|Oporto|1-2','12-09 21:00 PSV|Atlético de Madrid|1-1','12-09 18:45 Betis|Como|0-0','12-09 21:00 Stuttgart|Lille|0-1','12-09 18:45 Slovan Bratislava|Shakhtar Donetsk|0-3'],
+    7:['01-19 21:00 AEK Atenas|Roma|','01-19 21:00 Aston Villa|Borussia Dortmund|','01-19 18:45 Galatasaray|Feyenoord|','01-19 21:00 Inter de Milán|Liverpool|','01-19 21:00 Lille|Slovan Bratislava|','01-19 21:00 Oporto|Slavia de Praga|','01-19 21:00 Real Madrid|LASK|','01-19 21:00 Stuttgart|Brujas|','01-19 18:45 Bodø/Glimt|Atlético de Madrid|','01-20 21:00 Como|PSG|','01-20 18:45 Fenerbahçe|Villarreal|','01-20 21:00 Lens|Manchester City|','01-20 21:00 RB Leipzig|Shakhtar Donetsk|','01-20 21:00 Manchester United|Bayern de Múnich|','01-20 21:00 Betis|Arsenal|','01-20 18:45 Sabah|Nápoles|','01-20 21:00 Sporting de Portugal|Barcelona|','01-20 21:00 Viking|PSV|'],
+    8:['01-27 21:00 Arsenal|Sabah|','01-27 21:00 Atlético de Madrid|Fenerbahçe|','01-27 21:00 Barcelona|Como|','01-27 21:00 Bayern de Múnich|Betis|','01-27 21:00 Brujas|Bodø/Glimt|','01-27 21:00 Feyenoord|RB Leipzig|','01-27 21:00 LASK|Oporto|','01-27 21:00 Liverpool|Lens|','01-27 21:00 Manchester City|Sporting de Portugal|','01-27 21:00 Nápoles|Viking|','01-27 21:00 PSG|Galatasaray|','01-27 21:00 PSV|Stuttgart|','01-27 21:00 Shakhtar Donetsk|Real Madrid|','01-27 21:00 Roma|Lille|','01-27 21:00 Slavia de Praga|Aston Villa|','01-27 21:00 Slovan Bratislava|Inter de Milán|','01-27 21:00 Villarreal|Manchester United|','01-27 21:00 Borussia Dortmund|AEK Atenas|']
+  };
+  var CH_FASES=[['Playoff de la fase eliminatoria (ida)','16-17 feb 2027'],['Playoff de la fase eliminatoria (vuelta)','23-24 feb 2027'],['Octavos de final (ida)','9-10 mar 2027'],['Octavos de final (vuelta)','16-17 mar 2027'],['Cuartos de final (ida)','6-7 abr 2027'],['Cuartos de final (vuelta)','13-14 abr 2027'],['Semifinales (ida)','27-28 abr 2027'],['Semifinales (vuelta)','4-5 may 2027'],['Final, Estadio Metropolitano (Madrid)','5 jun 2027']];
+
+  var CR1=['10-27 18:30 CD Cuarte|Girona|0-2','10-27 19:00 Sestao River|Espanyol|4-3 (pr.)','10-27 19:00 CF Calamocha|CE Europa|0-3','10-27 19:00 UD Pinatar|Elche|1-3','10-27 19:30 CE Manresa|UE Sant Andreu|0-0 (pen.)','10-27 19:45 UD Castellonense|Almería|1-2 (pr.)','10-27 20:00 RSD Alcalá|Las Palmas|1-3 (pr.)','10-27 20:00 Atlético Tordesillas|Mirandés|3-3 (pen.)','10-27 20:00 Gimnástica Segoviana|Cultural Leonesa|0-1','10-27 20:00 UD Llanera|Ponferradina|1-1 (pen.)','10-27 20:00 CD Ciudad de Lucena|Rayo Majadahonda|0-1','10-27 20:30 CD Don Benito|CD Extremadura|2-4','10-27 21:00 CD Atlético Paso|Córdoba|3-1','10-27 21:00 CD Manacor|Villarreal|0-5','10-27 21:00 Recreativo de Huelva|Rayo Vallecano|2-3 (pr.)','10-27 21:00 CD Tudelano|Real Zaragoza|0-4','10-27 21:00 Sporting de Alcázar|Málaga|0-3','10-27 21:00 Arosa SC|Pontevedra|2-0',
+    '10-29 18:00 Peña Sport|SD Huesca|1-5','10-29 18:00 CD Numancia|Real Oviedo|3-3 (pen. 4-2)','10-29 19:00 UD Poblense|AD Ceuta|1-2','10-29 19:00 Coruxo FC|Zamora CF|0-2','10-29 19:30 CD Cieza|Granada CF|0-3','10-29 20:00 CD Covadonga|Real Valladolid|0-1','10-29 20:30 RS Gimnástica Torrelavega|UD Ourense|3-1 (pr.)','10-29 21:00 Xerez CD|Cádiz CF|1-3','10-29 19:00 UB Lebrijana|Getafe|2-3','10-29 19:00 Atlético Calatayud|CA Osasuna|0-6','10-29 19:00 CD Atlético Baleares|CD Eldense|0-1','10-29 19:00 UD Sanse|CD Coria|1-2 (pr.)','10-29 20:00 CD Guijuelo|Sporting de Gijón|1-3','10-29 20:00 UB Conquense|CD Castellón|0-3','10-29 20:00 CD Laredo|Burgos CF|2-4','10-29 20:00 CD Varea|FC Andorra|0-3','10-29 20:00 Antequera CF|Águilas FC|2-0','10-29 20:00 Real Ávila CF|Unionistas de Salamanca|1-0 (pr.)','10-29 21:00 AE Prat|Athletic Club|1-6','10-29 21:00 Sporting Hortaleza|Sevilla|0-3','10-29 21:00 Ribadesella CF|Racing de Santander|0-2','10-29 21:00 Auriense CA|Deportivo|0-3',
+    '11-10 19:00 CD Pamplona|SD Eibar|0-3','11-10 19:00 CD Anaitasuna|Deportivo Alavés|1-6','11-10 20:00 CP Mijas Las Lagunas|Real Jaén|1-2','11-10 20:00 CF Trival Valderas Alcorcón|CD Leganés|0-1','11-10 20:00 SD Amorebieta|UD Logroñés|1-0','11-10 21:00 CFUE Tavernes de la Valldigna|Valencia CF|0-6',
+    '11-12 18:30 CS Puertollano|Albacete Balompié|0-3','11-12 19:00 CD Tarancón|Levante UD|1-2 (pr.)','11-12 19:00 CDA Navalcarnero|Real Betis|2-3 (pr.)','11-13 21:00 Salamanca CF UDS|RC Celta de Vigo|0-5',
+    '11-18 19:00 Club Portugalete|Real Unión|0-0 (pen. 4-1)','11-18 19:00 Utebo FC|CE Sabadell|0-3','11-18 20:00 CD Alcoyano|RCD Mallorca|1-3 (pr.)','11-18 20:00 CD Badajoz|CD Tenerife|2-5','11-18 20:30 CD Minera|FC Cartagena|1-2 (pr.)','11-18 20:30 Reus FC Reddis|Barakaldo CF|1-1 (pen. 4-3)'];
+  var CR2=['12-01 19:00 Reus Reddis|Racing de Santander|3-1','12-01 19:00 Antequera|Levante|2-0','12-01 19:30 Huesca|Girona|2-3','12-01 20:00 Ponferradina|FC Andorra|1-2 (pr.)','12-01 20:00 Albacete|Las Palmas|2-1','12-01 21:00 Gimnástica Torrelavega|Alavés|0-2','12-01 21:00 CE Europa|Rayo Vallecano|4-4 (pen. 4-3)','12-01 21:00 FC Cartagena|Elche|4-3 (pr.)','12-01 21:00 CD Extremadura|Betis|1-3','12-01 21:00 Numancia|Athletic|0-2','12-02 18:30 Ceuta|Cádiz|1-2 (pr.)','12-02 19:00 Portugalete|Deportivo|2-3','12-02 19:00 UE Sant Andreu|Eibar|3-0','12-02 20:00 Cultural Leonesa|Castellón|0-4','12-02 20:00 Zamora|Real Valladolid|1-0 (pr.)','12-02 20:00 Mirandés|Leganés|5-4 (pr.)','12-02 20:00 Almería|Granada|0-2','12-02 20:00 Eldense|Tenerife|1-2','12-02 20:00 Sabadell|Sporting de Gijón|0-3','12-02 21:00 Rayo Majadahonda|Mallorca|1-1 (pen. 4-3)','12-02 21:00 Sestao River|Villarreal|1-2','12-02 21:00 Arosa|Celta|1-0','12-03 19:00 Atlético Paso|Sevilla|1-8','12-03 19:00 Real Ávila|Getafe|1-0','12-03 21:00 Amorebieta|Osasuna|0-3','12-03 21:00 Real Zaragoza|Burgos|5-0','12-03 21:00 CD Coria|Málaga|0-2','12-03 21:00 Real Jaén|Valencia|0-2'];
+  var CR3=['12-15 19:00 Zamora|Betis','12-15 19:00 CE Europa|Málaga','12-15 21:00 Antequera|Villarreal','12-15 21:00 Real Zaragoza|Barcelona','12-15 21:00 FC Cartagena|Sevilla','12-16 19:00 Girona|Alavés','12-16 19:00 Castellón|Albacete','12-16 19:00 Reus Reddis|Real Sociedad','12-16 21:00 Mirandés|Deportivo','12-16 21:00 Arosa|Atlético de Madrid','12-16 21:00 Rayo Majadahonda|Osasuna','12-16 21:00 UE Sant Andreu|Valencia','12-17 19:00 Cádiz|Sporting de Gijón','12-17 21:00 Granada|Athletic','12-17 21:00 Real Ávila|Real Madrid','FC Andorra|Tenerife'];
+  var CR_EXTRA=[['Octavos de final','Fecha prevista: 6 de enero de 2027.'],['Cuartos de final','Fecha prevista: 13 de enero de 2027.'],['Semifinales (ida)','Fecha prevista: 10 de febrero de 2027.'],['Semifinales (vuelta)','Fecha prevista: 3 de marzo de 2027.'],['Final','Fecha prevista: 24 de abril de 2027, en La Cartuja (Sevilla).']];
+
+  var EL={
+    1:['09-24 18:00 Dubai Basketball|Real Madrid','09-24 - Hapoel Tel Aviv|Bayern Múnich','09-24 - Barça|Anadolu Efes','09-24 - Baskonia|Olympiacos','09-24 - Estrella Roja|Žalgiris','09-24 - ASVEL|Maccabi Tel Aviv','09-24 - Panathinaikos|Paris Basketball','09-25 - Beşiktaş|Valencia Basket','09-25 - Fenerbahçe|Virtus Bolonia','09-25 - Partizan|Olimpia Milano'],
+    2:['09-29 19:00 Anadolu Efes|Real Madrid'],3:['10-01 19:00 Hapoel Tel Aviv|Real Madrid'],4:['10-08 20:45 Real Madrid|Partizan'],5:['10-13 20:30 Olimpia Milano|Real Madrid'],6:['10-15 21:00 Real Madrid|ASVEL'],
+    7:['10-22 19:05 Maccabi Tel Aviv|Real Madrid','10-22 - Anadolu Efes|Beşiktaş','10-22 - Partizan|Estrella Roja'],
+    8:['10-27 21:00 Baskonia|Real Madrid'],9:['10-29 20:45 Real Madrid|Fenerbahçe'],
+    10:['11-04 20:45 Real Madrid|Panathinaikos|112-115','11-05 18:15 Anadolu Efes|Paris Basketball|90-95','11-05 19:00 Hapoel Tel Aviv|Barça|90-93','11-05 19:00 Fenerbahçe|Baskonia|84-65','11-05 20:00 ASVEL|Bayern Múnich|95-99','11-05 20:30 Olimpia Milano|Valencia Basket|73-84','11-06 18:00 Beşiktaş|Žalgiris|67-83','11-06 20:15 Olympiacos|Estrella Roja|57-62','11-06 20:30 Virtus Bolonia|Dubai Basketball|75-93','11-06 20:45 Partizan|Maccabi Tel Aviv|88-67'],
+    11:['11-11 20:45 Paris Basketball|Fenerbahçe|111-109','11-11 20:45 Partizan|Baskonia|80-66','11-12 20:05 Maccabi Tel Aviv|Hapoel Tel Aviv|80-73','11-12 20:15 Olympiacos|Dubai Basketball|101-72','11-12 20:30 Olimpia Milano|Žalgiris|83-86','11-12 20:30 Valencia Basket|Bayern Múnich|102-87','11-12 21:00 Real Madrid|Estrella Roja|105-84','11-13 18:30 Anadolu Efes|Virtus Bolonia|103-91','11-13 20:15 Panathinaikos|Barça|74-76','11-13 20:30 ASVEL|Beşiktaş|91-95'],
+    12:['11-17 17:00 Dubai Basketball|Anadolu Efes|80-75','11-17 18:00 Maccabi Tel Aviv|Olympiacos|95-97','11-17 19:00 Fenerbahçe|ASVEL|115-81','11-17 19:00 Žalgiris|Bayern Múnich|117-114','11-17 20:30 Baskonia|Hapoel Tel Aviv|82-85','11-17 20:30 Olimpia Milano|Estrella Roja|91-77','11-17 20:30 Barça|Paris Basketball|86-89','11-17 20:45 Partizan|Valencia Basket|64-76','11-17 21:00 Virtus Bolonia|Panathinaikos|84-79','11-18 18:00 Beşiktaş|Real Madrid|83-79'],
+    13:['11-19 18:15 Maccabi Tel Aviv|Dubai Basketball|74-80','11-19 19:00 Žalgiris|Panathinaikos|72-87','11-19 20:00 Bayern Múnich|Baskonia|100-81','11-19 20:30 Olimpia Milano|Fenerbahçe|78-70','11-19 20:45 Paris Basketball|Hapoel Tel Aviv|97-96','11-19 21:00 Valencia Basket|Virtus Bolonia|92-87','11-20 18:30 Anadolu Efes|ASVEL|107-81','11-20 20:15 Olympiacos|Real Madrid|92-76','11-20 20:30 Barça|Estrella Roja|100-103','11-20 20:45 Partizan|Beşiktaş|91-87'],14:['11-24 18:00 Beşiktaş|Paris Basketball|76-88','11-24 19:00 Estrella Roja|Virtus Bolonia|84-108','11-24 20:00 Bayern Múnich|Maccabi Tel Aviv|79-87','11-24 20:30 Valencia Basket|Panathinaikos|83-86','11-24 20:45 ASVEL|Olimpia Milano|91-95','11-24 21:00 Barça|Fenerbahçe|77-83','11-25 17:00 Dubai Basketball|Partizan|71-84','11-25 20:15 Olympiacos|Hapoel Tel Aviv|104-79','11-25 20:30 Baskonia|Anadolu Efes|86-81','11-25 20:45 Real Madrid|Žalgiris|108-93'],15:['12-03 18:30 Anadolu Efes|Valencia Basket|78-79','12-03 18:45 Fenerbahçe|Estrella Roja|95-85','12-03 19:45 Hapoel Tel Aviv|Olimpia Milano|74-83','12-03 20:00 Bayern Múnich|Paris Basketball|77-87','12-03 20:45 Real Madrid|Barça|89-77','12-03 21:00 Virtus Bolonia|Partizan|83-89','12-04 18:00 Beşiktaş|Panathinaikos|72-84','12-04 19:00 Žalgiris|Dubai Basketball|90-109','12-04 20:15 Olympiacos|ASVEL|97-81','12-03 21:00 Baskonia|Maccabi Tel Aviv|89-64'],
+    16:['12-10 18:45 Fenerbahçe|Anadolu Efes|86-79','12-10 19:00 Žalgiris|Baskonia|93-107','12-10 - Hapoel Tel Aviv|ASVEL|110-81','12-10 20:30 Valencia Basket|Estrella Roja|104-117','12-10 20:30 Olimpia Milano|Bayern Múnich|81-66','12-10 20:45 Paris Basketball|Real Madrid|80-75','12-11 17:00 Dubai Basketball|Beşiktaş','12-11 20:15 Panathinaikos|Olympiacos','12-11 20:30 Virtus Bolonia|Maccabi Tel Aviv','12-11 20:45 Partizan|Barça'],
+    17:['12-15 18:45 Fenerbahçe|Hapoel Tel Aviv','12-15 - Maccabi Tel Aviv|Žalgiris','12-15 20:30 Valencia Basket|Dubai Basketball','12-15 20:30 Virtus Bolonia|ASVEL','12-15 20:45 Paris Basketball|Olympiacos','12-15 20:45 Real Madrid|Bayern Múnich','12-16 18:00 Beşiktaş|Olimpia Milano','12-16 20:15 Panathinaikos|Estrella Roja','12-16 20:30 Baskonia|Barça','12-16 20:45 Partizan|Anadolu Efes'],
+    18:['12-17 20:45 Real Madrid|Valencia Basket','12-18 - Bayern Múnich|Panathinaikos'],19:['12-22 20:30 Virtus Bolonia|Real Madrid','12-22 - ASVEL|Barça'],
+    20:['12-29 21:00 Real Madrid|Dubai Basketball'],21:['01-08 20:45 Real Madrid|Olympiacos'],22:['01-12 20:00 Estrella Roja|Real Madrid'],23:['01-14 20:45 Real Madrid|Anadolu Efes'],24:['01-21 20:45 Real Madrid|Maccabi Tel Aviv'],25:['01-29 18:45 Fenerbahçe|Real Madrid'],26:['02-02 20:45 Partizan|Real Madrid'],27:['02-04 20:45 Real Madrid|Paris Basketball'],28:['02-12 19:00 Žalgiris|Real Madrid'],29:['03-05 20:30 Barça|Real Madrid'],30:['03-09 20:45 Real Madrid|Hapoel Tel Aviv'],31:['03-11 20:45 Real Madrid|Virtus Bolonia'],32:['03-18 20:45 Real Madrid|Baskonia'],33:['03-24 20:30 Bayern Múnich|Real Madrid'],34:['03-26 20:45 Real Madrid|Beşiktaş'],35:['04-01 20:30 Valencia Basket|Real Madrid'],36:['04-06 20:45 Real Madrid|Olimpia Milano'],37:['04-08 20:00 ASVEL|Real Madrid'],
+    38:['04-15 20:15 Panathinaikos|Real Madrid','04-16 - Barça|Partizan']
+  };
+
+  /* Liga Endesa: solo constan J1, J3, J6 y J7 completas, más los partidos del Real Madrid */
+  var EN={
+    1:['09-26 18:00 Surne Bilbao|Kids&Us Manresa|107-92','09-26 19:30 MoraBanc Andorra|Monbus Obradoiro|85-90','09-26 21:00 Barça|Leyma Coruña|119-101','09-27 12:00 Río Breogán|Asisa Joventut|110-104','09-27 12:30 Recoletas Salud San Pablo Burgos|Kosner Baskonia|97-98','09-27 13:00 La Laguna Tenerife|Casademont Zaragoza|80-81','09-27 17:00 FIATC Girona|UCAM Murcia|84-77','09-27 18:00 Valencia Basket|iLERNA Lleida|100-105','09-27 19:00 Real Madrid|Unicaja|89-87'],
+    2:['10-03 - Unicaja|La Laguna Tenerife|75-80','10-03 - Kids&Us Manresa|Río Breogán|95-101','10-04 - iLERNA Lleida|Recoletas Salud San Pablo Burgos|81-94','10-04 - Leyma Coruña|Surne Bilbao|104-101','10-04 12:30 Monbus Obradoiro|Real Madrid|107-114','10-04 - Casademont Zaragoza|Valencia Basket|82-97','10-04 - Kosner Baskonia|FIATC Girona|118-78','10-04 - UCAM Murcia|Barça|100-94','10-14 - Asisa Joventut|MoraBanc Andorra|96-75'],
+    3:['10-10 18:00 Leyma Coruña|Casademont Zaragoza|71-92','10-10 19:00 Unicaja|MoraBanc Andorra|92-84','10-10 21:00 Río Breogán|FIATC Girona|115-92','10-11 12:00 Monbus Obradoiro|iLERNA Lleida|91-89','10-11 12:00 Real Madrid|Kids&Us Manresa|120-83','10-11 12:30 UCAM Murcia|La Laguna Tenerife|77-90','10-11 17:00 Kosner Baskonia|Asisa Joventut|93-73','10-11 18:00 Surne Bilbao|Recoletas Salud San Pablo Burgos|96-87','10-11 19:00 Barça|Valencia Basket|89-86'],
+    4:['10-17 - Kids&Us Manresa|Unicaja|72-84','10-17 - MoraBanc Andorra|Río Breogán|108-102','10-17 - Recoletas Salud San Pablo Burgos|Monbus Obradoiro|72-79','10-18 - FIATC Girona|Leyma Coruña|110-90','10-18 - Casademont Zaragoza|iLERNA Lleida|109-98','10-18 12:30 Real Madrid|Surne Bilbao|119-84','10-18 - Valencia Basket|UCAM Murcia|116-93','10-18 - La Laguna Tenerife|Kosner Baskonia|82-77','10-18 19:00 Asisa Joventut|Barça|113-89'],
+    5:['10-24 - Kids&Us Manresa|Recoletas Salud San Pablo Burgos|81-99','10-24 - UCAM Murcia|Leyma Coruña|88-81','10-24 - Barça|Casademont Zaragoza|99-81','10-25 - FIATC Girona|Asisa Joventut|101-87','10-25 - Surne Bilbao|MoraBanc Andorra|88-76','10-25 - La Laguna Tenerife|Monbus Obradoiro|106-76','10-25 - Valencia Basket|Kosner Baskonia|84-75','10-25 - Río Breogán|Unicaja|90-103','10-25 19:00 iLERNA Lleida|Real Madrid|86-122'],
+    6:['10-31 - Casademont Zaragoza|FIATC Girona|107-78','10-31 - UCAM Murcia|iLERNA Lleida|125-98','10-31 - Leyma Coruña|La Laguna Tenerife|93-89','11-01 - Asisa Joventut|Surne Bilbao|78-81','11-01 - Monbus Obradoiro|Río Breogán|90-110','11-01 12:30 Real Madrid|Recoletas Salud San Pablo Burgos|90-79','11-01 - Kosner Baskonia|Kids&Us Manresa|106-83','11-01 - MoraBanc Andorra|Valencia Basket|79-111','11-01 - Unicaja|Barça|89-92'],
+    7:['11-07 18:00 Kids&Us Manresa|Monbus Obradoiro|100-99','11-07 19:30 FIATC Girona|Surne Bilbao|92-87','11-07 21:00 iLERNA Lleida|Kosner Baskonia|93-98','11-08 12:00 Barça|Río Breogán|99-91','11-08 12:30 Recoletas Salud San Pablo Burgos|Valencia Basket|93-100','11-08 13:00 La Laguna Tenerife|Asisa Joventut|80-74','11-08 17:00 Casademont Zaragoza|Unicaja|96-91','11-08 18:00 Leyma Coruña|MoraBanc Andorra|103-100','11-08 19:00 Real Madrid|UCAM Murcia|90-71'],
+    8:['11-14 18:00 Río Breogán|Recoletas Salud San Pablo Burgos|119-110','11-14 19:30 MoraBanc Andorra|La Laguna Tenerife|84-90','11-14 21:00 Asisa Joventut|Casademont Zaragoza|99-94','11-15 12:00 iLERNA Lleida|Kids&Us Manresa|92-98','11-15 12:00 Valencia Basket|Leyma Coruña|111-97','11-15 12:30 Unicaja|FIATC Girona|82-70','11-15 17:00 Barça|Monbus Obradoiro|108-83','11-15 18:00 Surne Bilbao|UCAM Murcia|76-84','11-15 19:00 Kosner Baskonia|Real Madrid|84-98'],9:['11-21 18:00 Recoletas Salud San Pablo Burgos|Unicaja|71-94','11-21 19:30 Kids&Us Manresa|MoraBanc Andorra|90-86','11-21 21:00 UCAM Murcia|Casademont Zaragoza|72-74','11-22 12:00 Surne Bilbao|Kosner Baskonia|84-80','11-22 12:00 Monbus Obradoiro|FIATC Girona|91-81','11-22 12:30 Leyma Coruña|iLERNA Lleida|113-100','11-22 17:00 Valencia Basket|Río Breogán|129-111','11-22 18:00 La Laguna Tenerife|Barça|94-82','11-22 19:00 Real Madrid|Asisa Joventut|91-88'],10:['12-05 18:00 iLERNA Lleida|La Laguna Tenerife|78-92','12-05 19:30 Monbus Obradoiro|Surne Bilbao|102-116','12-05 21:00 Casademont Zaragoza|Río Breogán|94-100','12-06 - Kids&Us Manresa|Leyma Coruña|104-83','12-06 12:00 FIATC Girona|Barça|91-84','12-06 12:30 Real Madrid|MoraBanc Andorra|116-78','12-06 17:00 Recoletas Salud San Pablo Burgos|Asisa Joventut|86-78','12-06 18:00 Kosner Baskonia|UCAM Murcia|99-97','12-06 19:00 Unicaja|Valencia Basket|87-101'],11:['12-08 12:00 Barça|iLERNA Lleida|105-75','12-08 12:00 Kosner Baskonia|Monbus Obradoiro|86-77','12-08 17:00 Leyma Coruña|Real Madrid|83-104','12-08 19:00 Asisa Joventut|Valencia Basket|92-84','12-09 20:00 MoraBanc Andorra|Casademont Zaragoza|106-114','12-10 20:00 Río Breogán|Surne Bilbao|95-100','12-10 21:00 UCAM Murcia|Unicaja|85-77','12-11 20:00 FIATC Girona|Recoletas Salud San Pablo Burgos','12-11 21:00 La Laguna Tenerife|Kids&Us Manresa'],12:['12-12 21:00 Río Breogán|Real Madrid'],13:['12-20 19:00 Casademont Zaragoza|Real Madrid'],14:['12-27 21:00 Barça|Real Madrid'],15:['01-04 20:00 Valencia Basket|Real Madrid'],16:['01-02 21:00 Real Madrid|La Laguna Tenerife'],17:['01-10 12:00 Real Madrid|FIATC Girona'],18:['01-16 19:30 Recoletas Salud San Pablo Burgos|Real Madrid'],19:['01-24 12:00 Real Madrid|Leyma Coruña'],20:['01-31 19:00 UCAM Murcia|Real Madrid'],21:['02-07 19:00 Real Madrid|Kosner Baskonia'],22:['02-14 19:00 Kids&Us Manresa|Real Madrid'],23:['03-07 18:00 Real Madrid|Monbus Obradoiro'],24:['03-14 19:00 Real Madrid|Valencia Basket'],25:['03-21 19:00 FIATC Girona|Real Madrid'],26:['03-28 19:00 Real Madrid|Barça'],27:['04-04 17:00 Asisa Joventut|Real Madrid'],28:['04-11 19:00 La Laguna Tenerife|Real Madrid'],29:['04-18 12:30 Real Madrid|Río Breogán'],30:['04-25 12:30 Real Madrid|iLERNA Lleida'],31:['05-02 19:00 Surne Bilbao|Real Madrid'],32:['05-09 19:00 Unicaja|Real Madrid'],33:['05-16 12:30 Real Madrid|Casademont Zaragoza'],34:[]
+  };
+
+  /* Segunda Federación Grupo 1 (J1-J9 jugadas; J13-J34 solo emparejamientos con fecha nominal) */
+  var SF={
+    1:{m:['09-05 - Oviedo Vetusta|Eibar B|2-1','09-05 - Alavés B|Coruxo|0-2','09-05 - Atl. Astorga|Portugalete|0-1','09-05 - Gimnástica T.|Llanera|2-1','09-06 - Amorebieta|Arosa|2-2','09-06 - Rayo Cantabria|Sestao River|0-1','09-06 - Gernika|Bergantiños|2-2','09-06 - Compostela|Marino de Luanco|0-3','09-06 - Ourense|Basconia|2-1']},
+    2:{m:['09-12 - Eibar B|Gimnástica T.|1-0','09-13 - Portugalete|Compostela|0-0','09-13 - Llanera|Alavés B|1-2','09-13 - Basconia|Atl. Astorga|3-2','09-13 - Arosa|Gernika|0-4','09-13 - Marino de Luanco|Ourense|0-2','09-13 - Bergantiños|Amorebieta|1-0','09-13 - Coruxo|Rayo Cantabria|1-1','09-13 - Sestao River|Oviedo Vetusta|2-0']},
+    3:{m:['09-19 - Basconia|Arosa|2-2','09-19 - Atl. Astorga|Marino de Luanco|3-0','09-19 - Ourense|Eibar B|0-2','09-19 - Portugalete|Coruxo|2-1','09-20 - Alavés B|Oviedo Vetusta|3-1','09-20 - Gimnástica T.|Bergantiños|0-3','09-20 - Rayo Cantabria|Amorebieta|0-2','09-20 - Compostela|Sestao River|2-0','09-20 - Gernika|Llanera|4-0']},
+    4:{m:['09-26 - Amorebieta|Ourense|0-1','09-26 - Sestao River|Atl. Astorga|2-0','09-27 - Oviedo Vetusta|Gimnástica T.|3-3','09-27 - Llanera|Rayo Cantabria|2-1','09-27 - Eibar B|Compostela|1-0','09-27 - Arosa|Alavés B|2-5','09-27 - Marino de Luanco|Basconia|1-2','09-27 - Coruxo|Gernika|1-1','09-27 - Bergantiños|Portugalete|3-2']},
+    5:{m:['10-03 - Rayo Cantabria|Eibar B|1-5','10-03 - Basconia|Llanera|1-1','10-03 - Gimnástica T.|Marino de Luanco|1-2','10-03 - Atl. Astorga|Amorebieta|0-1','10-03 - Portugalete|Alavés B|0-2','10-04 - Ourense|Arosa|0-0','10-04 - Bergantiños|Coruxo|3-1','10-04 - Gernika|Sestao River|1-2','10-04 - Compostela|Oviedo Vetusta|1-2']},
+    6:{m:['10-10 - Eibar B|Basconia|1-1','10-10 - Atl. Astorga|Ourense|4-0','10-10 - Llanera|Marino de Luanco|4-2','10-10 - Amorebieta|Portugalete|1-2','10-10 - Sestao River|Gimnástica T.|0-0','10-11 - Alavés B|Gernika|1-1','10-11 - Oviedo Vetusta|Rayo Cantabria|2-1','10-11 - Coruxo|Compostela|0-1','10-11 - Arosa|Bergantiños|2-2']},
+    7:{m:['10-17 - Rayo Cantabria|Basconia|3-1','10-17 - Portugalete|Eibar B|0-0','10-17 - Ourense|Coruxo|0-1','10-17 - Compostela|Atl. Astorga|4-1','10-17 - Gernika|Amorebieta|1-2','10-18 - Gimnástica T.|Alavés B|1-5','10-18 - Bergantiños|Oviedo Vetusta|3-0','10-18 - Marino de Luanco|Sestao River|0-1','10-18 - Arosa|Llanera|4-1']},
+    8:{m:['10-24 - Eibar B|Bergantiños|3-2','10-24 - Alavés B|Rayo Cantabria|3-3','10-24 - Atl. Astorga|Gernika|1-1','10-24 - Amorebieta|Coruxo|2-1','10-24 - Llanera|Compostela|1-3','10-24 - Sestao River|Arosa|1-0','10-25 - Marino de Luanco|Oviedo Vetusta|0-0','10-25 - Ourense|Gimnástica T.|3-0','10-25 - Basconia|Portugalete|2-2']},
+    9:{m:['10-31 - Oviedo Vetusta|Llanera|2-1','10-31 - Gernika|Marino de Luanco|0-0','11-01 - Portugalete|Arosa|3-3','11-01 - Rayo Cantabria|Atl. Astorga|2-0','11-01 - Alavés B|Eibar B|2-1','11-01 - Bergantiños|Ourense|1-1','11-01 - Coruxo|Sestao River|0-2','11-01 - Compostela|Basconia|0-0','11-01 - Amorebieta|Gimnástica T.|1-0']},
+    10:{m:['11-07 16:00 Basconia|Amorebieta|2-1','11-07 16:30 Eibar B|Atl. Astorga|4-1','11-08 11:30 Oviedo Vetusta|Coruxo|1-1','11-08 16:00 Llanera|Bergantiños|4-3','11-08 16:30 Marino de Luanco|Rayo Cantabria|0-1','11-08 17:00 Ourense|Portugalete|0-3','11-08 17:00 Gimnástica T.|Gernika|0-0','11-08 17:00 Arosa|Compostela|1-2','11-08 17:30 Sestao River|Alavés B|2-0']},
+    11:{m:['11-14 15:30 Rayo Cantabria|Gimnástica T.|2-1','11-14 16:00 Amorebieta|Eibar B|1-1','11-14 16:30 Atl. Astorga|Arosa|1-1','11-14 18:00 Portugalete|Marino de Luanco|4-1','11-15 12:15 Basconia|Alavés B|0-1','11-15 17:00 Coruxo|Llanera|3-1','11-15 17:00 Compostela|Ourense|0-1','11-15 17:00 Gernika|Oviedo Vetusta|1-2','11-18 20:00 Bergantiños|Sestao River|1-1']},
+    12:{m:['11-21 17:00 Marino de Luanco|Coruxo|0-1','11-21 18:00 Gimnástica T.|Portugalete|1-0','11-22 12:00 Alavés B|Compostela|1-1','11-22 12:00 Oviedo Vetusta|Atl. Astorga|2-1','11-22 16:00 Llanera|Ourense|2-0','11-22 17:00 Arosa|Eibar B|2-2','11-22 17:00 Gernika|Rayo Cantabria|3-1','11-22 17:00 Bergantiños|Basconia|0-1','11-22 17:30 Sestao River|Amorebieta|3-1']},
+    13:{m:['11-28 12:00 Basconia|Sestao River|2-2','11-28 16:00 Amorebieta|Llanera|2-1','11-28 16:00 Eibar B|Marino de Luanco|1-0','11-28 17:00 Coruxo|Gimnástica T.|1-1','11-28 17:00 Atl. Astorga|Alavés B|1-1','11-28 17:00 Ourense|Gernika|3-0','11-28 17:00 Compostela|Bergantiños|3-1','11-28 18:30 Portugalete|Rayo Cantabria|3-3','11-28 17:00 Arosa|Oviedo Vetusta|1-0']},
+    14:{m:['12-05 15:45 Llanera|Atl. Astorga|2-0','12-06 11:00 Oviedo Vetusta|Basconia|1-0','12-06 12:00 Gernika|Portugalete|2-1','12-06 12:00 Alavés B|Bergantiños|0-0','12-06 12:00 Rayo Cantabria|Arosa|0-0','12-06 17:00 Coruxo|Eibar B|0-0','12-06 17:00 Marino de Luanco|Amorebieta|4-0','12-06 18:30 Sestao River|Ourense|1-0','12-06 19:00 Gimnástica T.|Compostela|0-0']},
+    15:{d:'12-13',m:['Atl. Astorga|Coruxo','Arosa|Gimnástica T.','Basconia|Gernika','Bergantiños|Marino de Luanco','Compostela|Rayo Cantabria','Eibar B|Sestao River','Portugalete|Llanera','Ourense|Alavés B','Amorebieta|Oviedo Vetusta']},
+    16:{d:'12-20',m:['Alavés B|Amorebieta','Atl. Astorga|Gimnástica T.','Coruxo|Basconia','Gernika|Compostela','Llanera|Eibar B','Marino de Luanco|Arosa','Oviedo Vetusta|Ourense','Rayo Cantabria|Bergantiños','Sestao River|Portugalete']},
+    17:{d:'01-10',m:['Alavés B|Marino de Luanco','Arosa|Coruxo','Bergantiños|Atl. Astorga','Eibar B|Gernika','Portugalete|Oviedo Vetusta','Ourense|Rayo Cantabria','Gimnástica T.|Basconia','Amorebieta|Compostela','Sestao River|Llanera']},
+    18:{d:'01-17',m:['Basconia|Rayo Cantabria','Bergantiños|Eibar B','Compostela|Arosa','Coruxo|Portugalete','Gernika|Alavés B','Marino de Luanco|Llanera','Ourense|Atl. Astorga','Oviedo Vetusta|Sestao River','Gimnástica T.|Amorebieta']},
+    19:{d:'01-24',m:['Alavés B|Gimnástica T.','Atl. Astorga|Basconia','Arosa|Sestao River','Coruxo|Ourense','Eibar B|Amorebieta','Portugalete|Bergantiños','Llanera|Gernika','Oviedo Vetusta|Compostela','Rayo Cantabria|Marino de Luanco']},
+    20:{d:'01-31',m:['Basconia|Ourense','Bergantiños|Arosa','Compostela|Portugalete','Eibar B|Alavés B','Llanera|Coruxo','Marino de Luanco|Atl. Astorga','Gimnástica T.|Oviedo Vetusta','Amorebieta|Rayo Cantabria','Sestao River|Gernika']},
+    21:{d:'02-06',m:['Alavés B|Basconia','Atl. Astorga|Sestao River','Coruxo|Amorebieta','Portugalete|Gimnástica T.','Gernika|Arosa','Marino de Luanco|Eibar B','Ourense|Compostela','Oviedo Vetusta|Bergantiños','Rayo Cantabria|Llanera']},
+    22:{d:'02-14',m:['Arosa|Portugalete','Basconia|Marino de Luanco','Bergantiños|Compostela','Gernika|Ourense','Llanera|Oviedo Vetusta','Gimnástica T.|Eibar B','Rayo Cantabria|Alavés B','Amorebieta|Atl. Astorga','Sestao River|Coruxo']},
+    23:{d:'02-21',m:['Alavés B|Sestao River','Atl. Astorga|Rayo Cantabria','Compostela|Gimnástica T.','Coruxo|Bergantiños','Eibar B|Arosa','Portugalete|Basconia','Marino de Luanco|Gernika','Ourense|Llanera','Oviedo Vetusta|Amorebieta']},
+    24:{d:'02-28',m:['Arosa|Ourense','Basconia|Eibar B','Bergantiños|Gernika','Compostela|Coruxo','Llanera|Portugalete','Gimnástica T.|Atl. Astorga','Rayo Cantabria|Oviedo Vetusta','Amorebieta|Alavés B','Sestao River|Marino de Luanco']},
+    25:{d:'03-07',m:['Atl. Astorga|Compostela','Eibar B|Rayo Cantabria','Portugalete|Sestao River','Gernika|Coruxo','Llanera|Arosa','Marino de Luanco|Gimnástica T.','Ourense|Bergantiños','Oviedo Vetusta|Alavés B','Amorebieta|Basconia']},
+    26:{d:'03-14',m:['Alavés B|Atl. Astorga','Arosa|Rayo Cantabria','Basconia|Oviedo Vetusta','Compostela|Amorebieta','Coruxo|Marino de Luanco','Eibar B|Llanera','Portugalete|Gernika','Gimnástica T.|Ourense','Sestao River|Bergantiños']},
+    27:{d:'03-21',m:['Atl. Astorga|Oviedo Vetusta','Bergantiños|Alavés B','Coruxo|Arosa','Gernika|Basconia','Llanera|Gimnástica T.','Marino de Luanco|Portugalete','Ourense|Amorebieta','Rayo Cantabria|Compostela','Sestao River|Eibar B']},
+    28:{d:'03-28',m:['Alavés B|Ourense','Arosa|Atl. Astorga','Basconia|Gimnástica T.','Compostela|Llanera','Eibar B|Portugalete','Marino de Luanco|Bergantiños','Oviedo Vetusta|Gernika','Rayo Cantabria|Coruxo','Amorebieta|Sestao River']},
+    29:{d:'04-04',m:['Arosa|Marino de Luanco','Bergantiños|Llanera','Compostela|Alavés B','Coruxo|Atl. Astorga','Portugalete|Amorebieta','Gernika|Eibar B','Ourense|Oviedo Vetusta','Gimnástica T.|Rayo Cantabria','Sestao River|Basconia']},
+    30:{d:'04-11',m:['Alavés B|Portugalete','Atl. Astorga|Bergantiños','Basconia|Compostela','Eibar B|Coruxo','Llanera|Sestao River','Oviedo Vetusta|Marino de Luanco','Gimnástica T.|Arosa','Rayo Cantabria|Ourense','Amorebieta|Gernika']},
+    31:{d:'04-18',m:['Arosa|Amorebieta','Bergantiños|Rayo Cantabria','Coruxo|Oviedo Vetusta','Eibar B|Ourense','Portugalete|Atl. Astorga','Gernika|Gimnástica T.','Llanera|Basconia','Marino de Luanco|Alavés B','Sestao River|Compostela']},
+    32:{d:'04-25',m:['Alavés B|Arosa','Atl. Astorga|Llanera','Basconia|Bergantiños','Compostela|Eibar B','Ourense|Sestao River','Oviedo Vetusta|Portugalete','Gimnástica T.|Coruxo','Rayo Cantabria|Gernika','Amorebieta|Marino de Luanco']},
+    33:{d:'05-02',m:['Arosa|Basconia','Bergantiños|Gimnástica T.','Coruxo|Alavés B','Eibar B|Oviedo Vetusta','Portugalete|Ourense','Gernika|Atl. Astorga','Llanera|Amorebieta','Marino de Luanco|Compostela','Sestao River|Rayo Cantabria']},
+    34:{d:'05-09',m:['Alavés B|Llanera','Atl. Astorga|Eibar B','Basconia|Coruxo','Compostela|Gernika','Ourense|Marino de Luanco','Oviedo Vetusta|Arosa','Gimnástica T.|Sestao River','Rayo Cantabria|Portugalete','Amorebieta|Bergantiños']}
+  };
+
+  /* Canales de TV conocidos */
+  var TVM={};
+  function tv(md,h,a,ch){TVM[iso(md)+'|'+nm(h)+'|'+nm(a)]=ch;}
+  tv('11-06','SEV','ALA',['DAZN (en abierto)']);
+  tv('11-07','MAL','RAC',['M+ LaLiga']);
+  tv('11-07','ESP','DEP',['DAZN']);
+  tv('11-07','OSA','ATH',['M+ LaLiga','Movistar Plus+','Orange Fútbol 1']);
+  tv('11-07','VAL','RMA',['DAZN']);
+  tv('11-08','ELC','BET',['DAZN']);
+  tv('11-08','RSO','RAY',['M+ LaLiga']);
+  tv('11-08','CEL','LEV',['M+ LaLiga']);
+  tv('11-08','VIL','GET',['DAZN']);
+  tv('11-08','ATM','BAR',['~','M+ LaLiga','DAZN']);
+  tv('11-04','Real Madrid','Panathinaikos',['M+ Baloncesto','Movistar Plus+']);
+  tv('11-05','Anadolu Efes','Paris Basketball',['M+ Baloncesto 3']);
+  tv('11-05','Hapoel Tel Aviv','Barça',['M+ Vamos']);
+  tv('11-05','Fenerbahçe','Baskonia',['M+ Baloncesto 2']);
+  tv('11-05','ASVEL','Bayern Múnich',['M+ Baloncesto 4']);
+  tv('11-05','Olimpia Milano','Valencia Basket',['M+ Baloncesto']);
+  tv('11-06','Beşiktaş','Žalgiris',['M+ Baloncesto 2']);
+  tv('11-06','Olympiacos','Estrella Roja',['M+ Baloncesto']);
+  tv('11-06','Virtus Bolonia','Dubai Basketball',['M+ Vamos 3']);
+  tv('11-06','Partizan','Maccabi Tel Aviv',['M+ Baloncesto','M+ Baloncesto 2']);
+  tv('11-10','CD Anaitasuna','Deportivo Alavés',['~','Movistar Plus+']);
+  tv('11-18','CD Badajoz','CD Tenerife',['~','Televisión Canaria']);
+  tv('11-10','CFUE Tavernes de la Valldigna','Valencia CF',['~','Movistar Plus+']);
+  tv('11-12','CS Puertollano','Albacete Balompié',['~','Castilla-La Mancha TV']);
+  tv('11-12','CD Tarancón','Levante UD',['~','Movistar Plus+']);
+  tv('11-12','CDA Navalcarnero','Real Betis',['~','Movistar Plus+']);
+  tv('11-13','Salamanca CF UDS','RC Celta de Vigo',['~','Movistar Plus+']);
+  tv('11-07','Kids&Us Manresa','Monbus Obradoiro',['DAZN']);
+  tv('11-07','FIATC Girona','Surne Bilbao',['DAZN']);
+  tv('11-07','iLERNA Lleida','Kosner Baskonia',['DAZN','M+ Vamos']);
+  tv('11-08','Barça','Río Breogán',['DAZN']);
+  tv('11-08','Recoletas Salud San Pablo Burgos','Valencia Basket',['DAZN']);
+  tv('11-08','La Laguna Tenerife','Asisa Joventut',['DAZN']);
+  tv('11-08','Casademont Zaragoza','Unicaja',['DAZN']);
+  tv('11-08','Leyma Coruña','MoraBanc Andorra',['DAZN']);
+  tv('11-08','Real Madrid','UCAM Murcia',['DAZN']);
+  tv('11-08','Sestao River','Alavés B',['~','FootballClub TV']);
+  tv('11-14','Asisa Joventut','Casademont Zaragoza',['DAZN','Movistar Plus+']);
+  tv('11-15','Kosner Baskonia','Real Madrid',['DAZN','Movistar Plus+']);
+  tv('11-15','iLERNA Lleida','Kids&Us Manresa',['DAZN','TV3']);
+  tv('11-22','La Laguna Tenerife','Barça',['DAZN','Movistar Plus+']);
+  tv('11-22','Surne Bilbao','Kosner Baskonia',['DAZN','ETB1']);
+  tv('11-22','Monbus Obradoiro','FIATC Girona',['DAZN','TV3','TVG']);
+  tv('11-20','ATH','ESP',['M+ LaLiga','DAZN (app)']);
+  tv('11-21','ALA','DEP',['M+ LaLiga']);
+  tv('11-21','RAY','VAL',['DAZN']);
+  tv('11-21','SEV','BET',['DAZN']);
+  tv('11-21','RMA','CEL',['M+ LaLiga']);
+  tv('11-22','BAR','VIL',['DAZN']);
+  tv('11-22','RAC','RSO',['M+ LaLiga']);
+  tv('11-22','OSA','MAL',['DAZN']);
+  tv('11-22','GET','ATM',['M+ LaLiga']);
+  tv('11-23','LEV','ELC',['DAZN']);
+  tv('11-18','Utebo FC','CE Sabadell',['~','Aragón TV']);
+  tv('11-18','CD Alcoyano','RCD Mallorca',['~','IB3','À Punt']);
+  tv('11-27','LEV','RAC',['M+ LaLiga']);
+  tv('11-28','BET','RAY',['M+ LaLiga']);
+  tv('11-28','MAL','ATH',['DAZN']);
+  tv('11-28','ELC','ATM',['M+ LaLiga']);
+  tv('11-28','RMA','ALA',['M+ LaLiga']);
+  tv('11-29','VAL','OSA',['DAZN']);
+  tv('11-29','DEP','BAR',['DAZN']);
+  tv('11-29','CEL','VIL',['M+ LaLiga']);
+  tv('11-29','RSO','SEV',['~','DAZN','M+ LaLiga']);
+  tv('11-30','ESP','GET',['DAZN']);
+  tv('11-24','Real Madrid','PSV',['M+ Liga de Campeones','Movistar Plus+']);
+  tv('11-24','Slovan Bratislava','Betis',['M+ Liga de Campeones 2']);
+  tv('11-25','Sabah','Barcelona',['~','M+ Liga de Campeones']);
+  tv('11-25','Slavia de Praga','Villarreal',['~','M+ Liga de Campeones 3']);
+  tv('11-25','Atlético de Madrid','Viking',['~','M+ Liga de Campeones 2']);
+  tv('12-06','ATH','RMA',['M+ LaLiga']);
+  tv('12-15','Real Zaragoza','Barcelona',['La 1','TV3']);
+  ['12-15|Zamora|Betis','12-15|CE Europa|Málaga','12-15|Antequera|Villarreal','12-15|FC Cartagena|Sevilla','12-16|Girona|Alavés','12-16|Castellón|Albacete','12-16|Reus Reddis|Real Sociedad','12-16|Mirandés|Deportivo','12-16|Arosa|Atlético de Madrid','12-16|Rayo Majadahonda|Osasuna','12-16|UE Sant Andreu|Valencia','12-17|Cádiz|Sporting de Gijón','12-17|Granada|Athletic','12-17|Real Ávila|Real Madrid','12-17|FC Andorra|Tenerife'].forEach(function(x){x=x.split('|');tv(x[0],x[1],x[2],['Movistar Plus+']);});
+  tv('12-10','Valencia Basket','Estrella Roja',['~','M+ Vamos']);
+  tv('12-11','Partizan','Barça',['~','Movistar Plus+']);
+  tv('12-15','Valencia Basket','Dubai Basketball',['~','M+ Vamos']);
+  tv('12-16','Baskonia','Barça',['~','Movistar Plus+']);
+  tv('12-09','RAY','ATH',['~','DAZN']);
+  tv('12-04','ALA','ESP',['~','M+ LaLiga']);
+  tv('12-05','RAC','DEP',['~','M+ LaLiga']);
+  tv('12-05','BAR','CEL',['~','M+ LaLiga']);
+  tv('12-06','FIATC Girona','Barça',['DAZN','3Cat']);
+  tv('12-08','Barça','iLERNA Lleida',['DAZN','TV3']);
+  tv('12-08','Kosner Baskonia','Monbus Obradoiro',['DAZN','ETB']);
+  tv('12-07','SEV','MAL',['~','M+ LaLiga','DAZN (en abierto)']);
+  tv('12-12','LEV','ALA',['~','DAZN (en abierto)']);
+  tv('12-12','BET','RAC',['~','DAZN']);
+  tv('12-13','ATM','VAL',['~','DAZN']);
+  tv('12-13','RSO','GET',['~','DAZN']);
+  tv('12-13','RMA','OSA',['~','DAZN']);
+  tv('12-14','ESP','CEL',['~','DAZN']);
+  tv('12-11','ELC','SEV',['~','M+ LaLiga']);
+  tv('12-12','VIL','RAY',['~','M+ LaLiga']);
+  tv('12-12','MAL','BAR',['~','M+ LaLiga']);
+  tv('12-13','DEP','ATH',['~','M+ LaLiga']);
+  tv('12-08','Barcelona','Manchester City',['~','M+ Liga de Campeones']);
+  tv('12-01','Reus Reddis','Racing de Santander',['Movistar Plus+','M+ LaLiga']);
+  tv('12-01','Antequera','Levante',['Movistar Plus+','M+ LaLiga 2']);
+  tv('12-01','Huesca','Girona',['Movistar Plus+','Aragón TV']);
+  tv('12-01','Ponferradina','FC Andorra',['Sin TV anunciada']);
+  tv('12-01','Albacete','Las Palmas',['Movistar Plus+','Televisión Canaria','CMM']);
+  tv('12-01','Gimnástica Torrelavega','Alavés',['Movistar Plus+','M+ LaLiga 4']);
+  tv('12-01','CE Europa','Rayo Vallecano',['Movistar Plus+','M+ LaLiga 2']);
+  tv('12-01','FC Cartagena','Elche',['Movistar Plus+','M+ LaLiga 3']);
+  tv('12-01','CD Extremadura','Betis',['Teledeporte']);
+  tv('12-01','Numancia','Athletic',['Movistar Plus+','M+ LaLiga']);
+  tv('12-02','Ceuta','Cádiz',['Movistar Plus+','Fan Play TV (pago)']);
+  tv('12-02','Portugalete','Deportivo',['Movistar Plus+','M+ LaLiga 2']);
+  tv('12-02','UE Sant Andreu','Eibar',['Esport3']);
+  tv('12-02','Cultural Leonesa','Castellón',['À Punt']);
+  tv('12-02','Zamora','Real Valladolid',['Sin TV anunciada']);
+  tv('12-02','Mirandés','Leganés',['Sin TV anunciada']);
+  tv('12-02','Almería','Granada',['Canal Sur']);
+  tv('12-02','Eldense','Tenerife',['Televisión Canaria']);
+  tv('12-02','Sabadell','Sporting de Gijón',['RTPA']);
+  tv('12-02','Rayo Majadahonda','Mallorca',['IB3']);
+  tv('12-02','Sestao River','Villarreal',['Movistar Plus+','M+ LaLiga 3']);
+  tv('12-02','Arosa','Celta',['Movistar Plus+','M+ LaLiga 4']);
+  tv('12-03','Atlético Paso','Sevilla',['Movistar Plus+','M+ Vamos','M+ Libre']);
+  tv('12-03','Real Ávila','Getafe',['Movistar Plus+','M+ LaLiga']);
+  tv('12-03','Amorebieta','Osasuna',['Movistar Plus+','M+ LaLiga 2']);
+  tv('12-03','Real Zaragoza','Burgos',['Movistar Plus+','M+ LaLiga 4']);
+  tv('12-03','CD Coria','Málaga',['Movistar Plus+','M+ LaLiga 3']);
+  tv('12-03','Real Jaén','Valencia',['Movistar Plus+','M+ LaLiga']);
+  tv('12-05','RAY','LEV',['~','M+ LaLiga']);
+  tv('12-05','VIL','RSO',['~','M+ LaLiga']);
+  tv('12-06','OSA','ELC',['~','M+ LaLiga']);
+  tv('12-06','GET','VAL',['~','M+ LaLiga']);
+  tv('12-06','ATM','BET',['~','M+ LaLiga']);
+  var DEFTV={};
+  DEFTV[LL_C]='Canal por confirmar';
+  DEFTV[EU_C]='Movistar Plus+ (canal por confirmar)';
+  DEFTV[CR_C]='Canal por confirmar';
+  DEFTV[CH_C]='M+ Liga de Campeones (canal por confirmar)';
+  DEFTV[EN_C]='DAZN';
+  DEFTV[SF_C]='Canal por confirmar';
+
+  /* Clasificaciones: [equipo, PJ, G, E, P, DG, Pts] (Euroliga: [equipo, PJ, G, P]) */
+  var FC=['PJ','G','E','P','DG','Pts'];
+  var STAND={};
+  STAND[LL_C]={groups:[{corte:'Tras la jornada 15 y el partido aplazado de la jornada 8 (Rayo – Athletic, 9 de diciembre). Real Madrid, Barcelona y Real Sociedad suman además su partido adelantado de la jornada 23. Calculada a partir de los resultados.',cols:FC,rows:[
+    ['Barcelona',16,15,0,1,'+44',45],['Real Madrid',16,12,1,3,'+25',37],['Atlético de Madrid',16,11,1,4,'+15',34],['Betis',15,9,3,3,'+5',30],['Sevilla',15,7,4,4,'+5',25],['Athletic',15,6,5,4,'+9',23],['Real Sociedad',16,7,1,8,'-8',22],['Villarreal',15,6,3,6,'+4',21],['Alavés',15,5,5,5,'+1',20],['Racing de Santander',15,6,2,7,'-11',20],['Osasuna',15,5,4,6,'-8',19],['Deportivo',15,4,6,5,'-4',18],['Rayo Vallecano',15,5,3,7,'-10',18],['Espanyol',15,4,5,6,'0',17],['Valencia',15,4,4,7,'-8',16],['Celta',15,2,7,6,'-5',13],['Getafe',15,3,4,8,'-16',13],['Levante',15,2,6,7,'-8',12],['Elche',15,2,5,8,'-9',11],['Málaga',15,0,5,10,'-21',5]]}]};
+  STAND[EU_C]={groups:[{corte:'Tras 6 partidos de la jornada 16 (Dubai–Beşiktaş, Panathinaikos–Olympiacos, Virtus–Maccabi y Partizan–Barça son el 11 de diciembre). Calculada con los resultados; el orden entre empatados no está verificado',cols:['PJ','G','P'],rows:
+    [['Olympiacos',15,12,3],['Panathinaikos',15,11,4],['Valencia Basket',16,11,5],['Fenerbahçe',16,11,5],['Dubai Basketball',15,10,5],['Paris Basketball',16,10,6],['Partizan',15,9,6],['Real Madrid',16,9,7],['Estrella Roja',16,9,7],['Barça',15,8,7],['Žalgiris',16,8,8],['Hapoel Tel Aviv',16,8,8],['Beşiktaş',15,6,9],['Virtus Bolonia',15,6,9],['Anadolu Efes',16,6,10],['Olimpia Milano',16,6,10],['Maccabi Tel Aviv',15,4,11],['Baskonia',16,4,12],['ASVEL',16,4,12],['Bayern Múnich',16,4,12]]}]};
+  STAND[CH_C]={zones:true,groups:[{corte:'Fase de liga, tras la jornada 6 (calculada a partir de los resultados; empates ordenados por diferencia de goles; el orden entre Stuttgart y LASK, y entre RB Leipzig, Nápoles y Lille, no está verificado)',cols:FC,rows:[
+    ['Real Madrid',6,6,0,0,'+12',18],['Barcelona',6,5,0,1,'+12',15],['PSG',6,4,2,0,'+15',14],['Como',6,4,1,1,'+14',13],['Betis',6,4,1,1,'+4',13],['Borussia Dortmund',6,4,1,1,'+3',13],['Liverpool',6,4,0,2,'+6',12],['Sporting de Portugal',6,3,2,1,'+4',11],['Arsenal',6,3,2,1,'+3',11],['Aston Villa',6,3,1,2,'+5',10],['Manchester City',6,3,1,2,'+4',10],['Galatasaray',6,3,1,2,'0',10],['Inter de Milán',6,3,0,3,'+3',9],['Oporto',6,3,0,3,'+1',9],['Brujas',6,3,0,3,'0',9],['Villarreal',6,3,0,3,'-3',9],['Fenerbahçe',6,2,3,1,'-4',9],['Bayern de Múnich',6,2,2,2,'+4',8],['Atlético de Madrid',6,2,2,2,'+1',8],['Manchester United',6,2,2,2,'0',8],['Shakhtar Donetsk',6,2,1,3,'+2',7],['Stuttgart',6,2,1,3,'0',7],['LASK',6,2,1,3,'0',7],['Viking',6,2,1,3,'-2',7],['RB Leipzig',6,2,1,3,'-4',7],['Nápoles',6,2,1,3,'-4',7],['Lille',6,2,1,3,'-4',7],['Bodø/Glimt',6,2,1,3,'-8',7],['Roma',6,1,3,2,'+2',6],['Lens',6,2,0,4,'-10',6],['PSV',6,1,2,3,'-5',5],['Slavia de Praga',6,1,1,4,'-3',4],['AEK Atenas',6,1,1,4,'-7',4],['Feyenoord',6,1,0,5,'-9',3],['Sabah',6,1,0,5,'-11',3],['Slovan Bratislava',6,0,0,6,'-21',0]]}]};
+  STAND[EN_C]={groups:[{corte:'Tabla de acb.com tras 7 partidos de la jornada 11. Girona, La Laguna, Kids&Us y Recoletas tienen un partido menos (se juegan el 11 de diciembre).',cols:['PJ','G','P'],rows:[
+    ['Real Madrid',11,11,0],['La Laguna Tenerife',10,8,2],['Valencia Basket',11,8,3],['Kosner Baskonia',11,7,4],['Barça',11,7,4],['Casademont Zaragoza',11,7,4],['Surne Bilbao',11,7,4],['Río Breogán',11,6,5],['FIATC Girona',10,5,5],['Unicaja',11,5,6],['UCAM Murcia',11,5,6],['Kids&Us Manresa',10,4,6],['Asisa Joventut',11,4,7],['Monbus Obradoiro',11,4,7],['Leyma Coruña',11,4,7],['Recoletas Salud San Pablo Burgos',10,3,7],['MoraBanc Andorra',11,1,10],['iLERNA Lleida',11,1,10]]}]};
+  STAND[SF_C]={groups:[{corte:'Tras la jornada 14 (lapreferente.com, datos no oficiales)',cols:FC,rows:[
+    ['Sestao River',14,10,3,1,'+13',33],['Eibar B',14,7,5,2,'+11',26],['Alavés B',14,7,5,2,'+10',26],['Oviedo Vetusta',14,7,3,4,'-1',24],['Compostela',14,6,4,4,'+5',22],['Bergantiños',14,5,5,4,'+5',20],['Portugalete',14,5,5,4,'+4',20],['Ourense',14,6,2,6,'-2',20],['Amorebieta',14,6,2,6,'-3',20],['Gernika',14,4,6,4,'+5',18],['Basconia',14,4,6,4,'-1',18],['Coruxo',14,4,5,5,'-1',17],['Rayo Cantabria',14,4,4,6,'-5',16],['Llanera',14,5,1,8,'-7',16],['Arosa',14,2,8,4,'-5',14],['Marino de Luanco',14,3,2,9,'-7',11],['Gimnástica T.',14,2,5,7,'-12',11],['Atl. Astorga',14,2,3,9,'-9',9]]}]};
+  var STAND_ORDER=[LL_C,EU_C,EN_C,SF_C,CH_C];
+
+  /* Construcción del calendario */
+  function parse(s,def){
+    var d,t='',rest,mt=/^(\d\d-\d\d) (-|\d\d:\d\d) (.*)$/.exec(s);
+    if(!mt){d=def;rest=s;}
+    else{d=mt[1];t=mt[2]==='-'?'':mt[2];rest=mt[3];}
+    var a=rest.split('|');
+    return {d:iso(d),t:t,h:nm(a[0]),a:nm(a[1]),r:a[2]||''};
+  }
+  var BYC={},ALL=[],BYD={};
+  COMPS.forEach(function(c){BYC[c]={order:[],rounds:{},extra:{}};});
+  function addRound(c,label,list,def){
+    BYC[c].order.push(label);BYC[c].rounds[label]=[];
+    list.forEach(function(s){var m=parse(s,def);m.c=c;m.j=label;BYC[c].rounds[label].push(m);ALL.push(m);});
+  }
+  function addExtra(c,label,lines){BYC[c].order.push(label);BYC[c].extra[label]=lines;}
+  var n;
+  for(n=1;n<=38;n++) addRound(LL_C,'Jornada '+n,LL[n].m,LL[n].d);
+  for(n=1;n<=38;n++) addRound(EU_C,'Jornada '+n,EL[n],'');
+  for(n=1;n<=34;n++) addRound(EN_C,'Jornada '+n,EN[n],'');
+  for(n=1;n<=34;n++) addRound(SF_C,'Jornada '+n,SF[n].m,SF[n].d);
+  addRound(CR_C,'Primera ronda',CR1,'');
+  addRound(CR_C,'Segunda ronda',CR2,'12-02');
+  addRound(CR_C,'Dieciseisavos de final',CR3,'12-17');
+  CR_EXTRA.forEach(function(x){addExtra(CR_C,x[0],[[x[1],'']]);});
+  for(n=1;n<=8;n++) addRound(CH_C,'Jornada '+n,CH[n],'');
+  addExtra(CH_C,'Fases finales',CH_FASES);
+  ALL.forEach(function(m){(BYD[m.d]=BYD[m.d]||[]).push(m);});
+
+  /* Utilidades */
+  var WD=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  var WD1=['D','L','M','X','J','V','S'];
+  var WD3=['dom','lun','mar','mié','jue','vie','sáb'];
+  var MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  function parts(k){var a=k.split('-');return new Date(Date.UTC(+a[0],+a[1]-1,+a[2]));}
+  function addDays(k,i){var d=parts(k);d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10);}
+  function mins(t){if(!t)return 9999;var a=t.split(':');return +a[0]*60+ +a[1];}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+  function madridNow(){
+    try{
+      var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+      var o={};p.forEach(function(x){o[x.type]=x.value});
+      return {key:o.year+'-'+o.month+'-'+o.day,min:parseInt(o.hour,10)*60+parseInt(o.minute,10)};
+    }catch(e){var d=new Date();return {key:d.toISOString().slice(0,10),min:d.getHours()*60+d.getMinutes()};}
+  }
+  var NOW=madridNow(),TODAY=NOW.key;
+  function dLabel(k){var d=parts(k);return WD3[d.getUTCDay()]+' '+d.getUTCDate()+' '+MES3[d.getUTCMonth()];}
+  function tvInfo(m){
+    var v=TVM[m.d+'|'+m.h+'|'+m.a];
+    if(!v) return {t:DEFTV[m.c],tbc:true};
+    if(v[0]==='~') return {t:v.slice(1).join(' o ')+' (por confirmar)',tbc:true};
+    return {t:v.join(' · '),tbc:false};
+  }
+  var TV_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M9 20.5h6M12 16.5v4"/></svg>';
+  function resTxt(r){return r==='?'?'—':r;}
+
+  /* Estado */
+  var view='m',cur=TODAY,filter='Todos',stComp=LL_C,calComp=LL_C,selRound={};
+  var DAYS=[];for(var i=0;i<14;i++)DAYS.push(addDays(TODAY,i));
+
+  /* Vista Partidos */
+  function renderDays(){
+    var h='';
+    DAYS.forEach(function(k){
+      var d=parts(k),w=d.getUTCDay();
+      var cls='day'+((w===0||w===6)?' we':'')+(k===TODAY?' is-today':'')+(BYD[k]?' has':'');
+      h+='<button class="'+cls+'" data-k="'+k+'" aria-pressed="'+(k===cur)+'" aria-label="'+WD[w]+' '+d.getUTCDate()+' de '+MES[d.getUTCMonth()]+(BYD[k]?', con partidos':'')+'">'
+        +'<span class="l">'+WD1[w]+'</span><span class="n">'+d.getUTCDate()+'</span><span class="dot"></span></button>';
+    });
+    document.getElementById('days').innerHTML=h;
+    var sel=document.querySelector('.day[aria-pressed="true"]');
+    if(sel&&sel.scrollIntoView){try{sel.scrollIntoView({inline:'center',block:'nearest'});}catch(e){}}
+  }
+  function nextWithMatches(from){
+    var best=null;Object.keys(BYD).forEach(function(k){if(k>from&&(best===null||k<best))best=k;});return best;
+  }
+  function renderList(){
+    var d=parts(cur);
+    document.getElementById('dateTitle').textContent=WD[d.getUTCDay()]+', '+d.getUTCDate()+' de '+MES[d.getUTCMonth()];
+    var i=DAYS.indexOf(cur);
+    document.getElementById('prev').disabled=i<=0;
+    document.getElementById('next').disabled=i>=DAYS.length-1;
+    var items=(BYD[cur]||[]).slice();
+    var comps=COMPS.filter(function(c){return items.some(function(m){return m.c===c});});
+    if(filter!=='Todos'&&comps.indexOf(filter)<0)filter='Todos';
+    var h='';
+    if(items.length){
+      h='<button class="chip" data-c="Todos" aria-pressed="'+(filter==='Todos')+'">Todos ('+items.length+')</button>';
+      comps.forEach(function(c){
+        var k=items.filter(function(m){return m.c===c}).length;
+        h+='<button class="chip" data-c="'+esc(c)+'" aria-pressed="'+(filter===c)+'">'+esc(c)+' ('+k+')</button>';
+      });
+    }
+    document.getElementById('chips').innerHTML=h;
+    var isToday=cur===TODAY,nextM=null,best=1e9;
+    if(isToday){items.forEach(function(m){var t=mins(m.t);if(m.t&&!m.r&&t>=NOW.min&&t<best){best=t;nextM=m;}});}
+    var out='';
+    comps.forEach(function(c){
+      if(filter!=='Todos'&&filter!==c)return;
+      var g=items.filter(function(m){return m.c===c}).sort(function(a,b){return mins(a.t)-mins(b.t)});
+      out+='<h3 class="comp'+(STAND[c]?' has-btn':'')+'"><span>'+esc(c)+'</span>'+(STAND[c]?'<button class="tbl" data-s="'+esc(c)+'">Clasificación</button>':'')+'</h3>';
+      g.forEach(function(m){
+        var tvi=tvInfo(m),past=isToday&&m.t&&mins(m.t)<NOW.min-120,isNext=m===nextM;
+        var right=m.r?'<div class="time res" title="Resultado final">'+esc(resTxt(m.r))+'</div>':(m.t?'<div class="time">'+m.t+'</div>':'<div class="time nt">Hora por confirmar</div>');
+        out+='<article class="match'+(past?' past':'')+(isNext?' next':'')+'"><div class="gut">'
+          +'<div class="row"><div class="teams"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div>'+right+'</div>'
+          +'<div class="tv'+(tvi.tbc?' tbc':'')+'">'+TV_SVG+'<span>'+esc(tvi.t)+(isNext?'<span class="badge">Próximo</span>':'')+'</span></div>'
+          +'</div></article>';
+      });
+    });
+    if(!items.length){
+      var nx=nextWithMatches(cur);
+      out='<div class="empty">No hay partidos este día.'+(nx?'<br><button class="chip" data-go="'+nx+'">Ir al siguiente: '+dLabel(nx)+'</button>':'')+'</div>';
+    }
+    document.getElementById('list').innerHTML=out;
+  }
+
+  /* Vista Clasificación */
+  function renderStand(){
+    var h='';
+    STAND_ORDER.forEach(function(c){h+='<button class="chip" data-s="'+esc(c)+'" aria-pressed="'+(c===stComp)+'">'+esc(c)+'</button>';});
+    document.getElementById('sChips').innerHTML=h;
+    var S=STAND[stComp],out='<h2 class="st-title">'+esc(stComp)+'</h2>';
+    S.groups.forEach(function(g){
+      out+='<p class="st-sub">'+esc(g.corte)+'</p><div class="tw"><table class="st"><thead><tr><th class="p">#</th><th class="t">Equipo</th>';
+      g.cols.forEach(function(c){out+='<th>'+c+'</th>';});
+      out+='</tr></thead><tbody>';
+      g.rows.forEach(function(r,ix){
+        var pos=ix+1,z=S.zones?(pos<=8?' class="z1"':(pos<=24?' class="z2"':'')):'';
+        out+='<tr'+z+'><td class="p">'+pos+'</td><td class="t">'+esc(r[0])+'</td>';
+        for(var j=1;j<r.length;j++){var last=(j===r.length-1)&&g.cols[g.cols.length-1]==='Pts';out+='<td'+(last?' class="pts"':'')+'>'+esc(r[j])+'</td>';}
+        out+='</tr>';
+      });
+      out+='</tbody></table></div>';
+    });
+    if(S.zones)out+='<div class="legend"><span><i style="background:var(--z1)"></i>Pasan directos a octavos (1 a 8)</span><span><i style="background:var(--z2)"></i>Juegan la eliminatoria previa (9 a 24)</span></div>';
+    document.getElementById('stBody').innerHTML=out;
+  }
+
+  /* Vista Calendario */
+  function defRound(c){
+    var B=BYC[c],i,ds,idx;
+    for(i=0;i<B.order.length;i++){
+      var r=B.rounds[B.order[i]];
+      if(!r||!r.length)continue;
+      ds=r.map(function(m){return m.d}).sort();
+      idx=Math.floor(0.75*(ds.length-1));
+      if(ds[idx]>=TODAY)return B.order[i];
+    }
+    return B.order[B.order.length-1];
+  }
+  function roundNote(c,label,list){
+    var n=label.split(' ')[1],notes=[];
+    if(c===LL_C){
+      if(+n===23)notes.push('Real Sociedad – Real Madrid y Barcelona – Atlético se adelantan al miércoles 2 de diciembre por la Supercopa (Estambul, febrero). Canal de TV aún sin publicar. El resto de la jornada, fecha provisional.');
+      if(+n===17)notes.push('Horarios publicados (comuniate.com). Canales aún sin confirmar.');
+      if(+n>=18)notes.push('Fechas provisionales: la jornada real puede abarcar varios días. Las horas aún no están fijadas.');
+      else if(+n===15){notes.push('Jornada completa. Alavés – Espanyol (2-2) viene de una sola fuente.');notes.push('Horarios publicados. Los canales vienen de una sola fuente y pueden cambiar.');}else if(+n===16)notes.push('Horarios publicados. Los canales vienen de una sola fuente y pueden cambiar.');
+      else if(+n===14)notes.push('Canales confirmados por dos fuentes, salvo Real Sociedad – Sevilla (DAZN o M+ LaLiga).');
+      
+      else if(+n===8)notes.push('Rayo Vallecano – Athletic se suspendió el 10 de octubre en el minuto 13 y se disputó el 9 de diciembre (0-5).');
+      else if(list.some(function(m){return !m.t}))notes.push('Algunas horas no constan.');
+    }
+    if(c===EU_C){
+      if(list.length<10)notes.push('Calendario incompleto: solo constan '+list.length+' de 10 partidos de esta jornada. Faltan los que no he podido verificar.');
+    }
+    if(c===EN_C){if(+n===10||+n===11)notes.push('Resultados de acb.com. La página no muestra fechas ni horas, así que se mantienen las del calendario.');
+      if(list.length>0&&list.length<9)notes.push('Calendario incompleto: solo constan '+list.length+' de 9 partidos de esta jornada (los del Real Madrid y los que he podido verificar). La numeración y las fechas pueden cambiar.');
+      if(!list.length)notes.push('Sin partidos verificados. La jornada 34 se juega del 21 al 23 de mayo de 2027.');
+    }
+    if(c===SF_C){
+      var k=+label.split(' ')[1];
+      if(k===13)notes.push('Resultados de futboltotal.futbol; los de Atl. Astorga – Alavés B y Arosa – Oviedo Vetusta, sin confirmar en su ficha.');
+      if(k===14)notes.push('Resultados y tabla de lapreferente.com, una web con datos introducidos por usuarios (no oficial). No indica la fecha de cada partido, así que se mantienen las del calendario.');
+      if(k>=15){notes.push('Solo constan los emparejamientos del calendario de la RFEF. La fecha es la del domingo de la jornada y las horas están por fijar.');notes.push('La RFEF escribe CD Arenteiro donde aquí aparece Atl. Astorga; otras dos fuentes confirman a Atl. Astorga.');}
+      else if(k<=9)notes.push('Las horas no constan.');
+            if(k===11)notes.push('Bergantiños – Sestao River se juega el miércoles 18 de noviembre (según futboltotal.futbol).');
+    }
+    if(c===CR_C&&label==='Segunda ronda')notes.push('Resultados contrastados en dos fuentes. Pasan por penaltis el CE Europa (ante el Rayo) y el Rayo Majadahonda (ante el Mallorca). Días, horas y canales de la RFEF. La RFEF solo indica "Movistar"; el canal M+ concreto sale de futbolporlatele.com y puede cambiar.');
+    if(c===CR_C&&label==='Dieciseisavos de final')notes.push('Sorteo del 4 de diciembre. Días, horas y canales de la RFEF, que solo indica "Movistar" sin el canal concreto. FC Andorra – Tenerife aún no tiene fecha (coincide con la Conference League): aparece el 17 de forma provisional.');
+    if(c===CR_C&&label==='Primera ronda'){
+      notes.push('Varios partidos se aplazaron por duelo y por el accidente ferroviario de Urda; todos se jugaron entre el 10 y el 18 de noviembre. Los marcadores del 27 de octubre se han orientado según el ganador.');
+    }
+    if(c===CH_C&&+n>=5)notes.push('Canal de TV por confirmar.');
+    return notes.map(function(t){return '<p class="rnote">'+esc(t)+'</p>';}).join('');
+  }
+  function renderCal(){
+    var h='';
+    COMPS.forEach(function(c){h+='<button class="chip" data-k="'+esc(c)+'" aria-pressed="'+(c===calComp)+'">'+esc(c)+'</button>';});
+    document.getElementById('cChips').innerHTML=h;
+    var B=BYC[calComp];
+    if(!selRound[calComp])selRound[calComp]=defRound(calComp);
+    var cr=selRound[calComp],opts='';
+    B.order.forEach(function(l){opts+='<option value="'+esc(l)+'"'+(l===cr?' selected':'')+'>'+esc(l)+'</option>';});
+    document.getElementById('rSel').innerHTML=opts;
+    var ix=B.order.indexOf(cr);
+    document.getElementById('rPrev').disabled=ix<=0;
+    document.getElementById('rNext').disabled=ix>=B.order.length-1;
+    var body='',note='';
+    if(B.extra[cr]){
+      B.extra[cr].forEach(function(x){body+='<div class="xl gut"><span>'+esc(x[0])+'</span><span>'+esc(x[1])+'</span></div>';});
+    }else{
+      var list=B.rounds[cr].slice().sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:mins(a.t)-mins(b.t);});
+      note=roundNote(calComp,cr,list);
+      var last='';
+      list.forEach(function(m){
+        if(m.d!==last){body+='<h3 class="cday gut">'+dLabel(m.d)+'</h3>';last=m.d;}
+        var rt;
+        if(m.r)rt='<div class="rt">'+esc(resTxt(m.r))+'</div>';
+        else if(m.d<TODAY)rt='<div class="rt pend">—<small>sin resultado</small></div>';
+        else if(m.t)rt='<div class="rt pend">'+m.t+'</div>';
+        else rt='<div class="rt pend">—<small>sin hora</small></div>';
+        body+='<div class="crow gut"><div class="teams"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div>'+rt+'</div>';
+      });
+    }
+    document.getElementById('calNote').innerHTML=note;
+    document.getElementById('calBody').innerHTML=body;
+  }
+
+  function setView(v){
+    view=v;
+    ['M','S','C'].forEach(function(x){document.getElementById('seg'+x).setAttribute('aria-pressed',String(x.toLowerCase()===v));});
+    document.getElementById('daysBox').hidden=v!=='m';
+    document.getElementById('matchView').hidden=v!=='m';
+    document.getElementById('standView').hidden=v!=='s';
+    document.getElementById('calView').hidden=v!=='c';
+    if(v==='m'){renderDays();renderList();}else if(v==='s'){renderStand();}else{renderCal();}
+    window.scrollTo(0,0);
+  }
+  function go(k){cur=k;renderDays();renderList();window.scrollTo(0,0);}
+
+  document.getElementById('days').addEventListener('click',function(e){var b=e.target.closest('.day');if(b)go(b.getAttribute('data-k'));});
+  document.getElementById('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;filter=b.getAttribute('data-c');renderList();});
+  document.getElementById('list').addEventListener('click',function(e){
+    var t=e.target.closest('.tbl');if(t){stComp=t.getAttribute('data-s');setView('s');return;}
+    var g=e.target.closest('[data-go]');if(g){go(g.getAttribute('data-go'));}
+  });
+  document.getElementById('sChips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;stComp=b.getAttribute('data-s');renderStand();});
+  document.getElementById('cChips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;calComp=b.getAttribute('data-k');renderCal();});
+  document.getElementById('rSel').addEventListener('change',function(){selRound[calComp]=this.value;renderCal();});
+  document.getElementById('rPrev').addEventListener('click',function(){var B=BYC[calComp],i=B.order.indexOf(selRound[calComp]);if(i>0){selRound[calComp]=B.order[i-1];renderCal();}});
+  document.getElementById('rNext').addEventListener('click',function(){var B=BYC[calComp],i=B.order.indexOf(selRound[calComp]);if(i<B.order.length-1){selRound[calComp]=B.order[i+1];renderCal();}});
+  document.getElementById('segM').addEventListener('click',function(){setView('m');});
+  document.getElementById('segS').addEventListener('click',function(){setView('s');});
+  document.getElementById('segC').addEventListener('click',function(){setView('c');});
+  document.getElementById('prev').addEventListener('click',function(){var i=DAYS.indexOf(cur);if(i>0)go(DAYS[i-1]);});
+  document.getElementById('next').addEventListener('click',function(){var i=DAYS.indexOf(cur);if(i<DAYS.length-1)go(DAYS[i+1]);});
+  document.getElementById('todayBtn').addEventListener('click',function(){filter='Todos';cur=TODAY;setView('m');});
+  document.getElementById('helpBtn').addEventListener('click',function(){
+    var info=document.getElementById('info');info.hidden=!info.hidden;this.setAttribute('aria-expanded',String(!info.hidden));
+  });
+
+  renderDays();renderList();
+})();
+</script>
+
+</body></html>
